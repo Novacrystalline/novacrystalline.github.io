@@ -378,6 +378,12 @@ tr.dim td{color:#a3adb8}
   body.print-deals .deals-table td:last-child{max-width:110px!important}
   .pill{padding:0;background:none!important;font-size:inherit}
 }
+@media print{body.print-warn #view-reports,body.print-warn #view-deals,body.print-warn #view-forms,body.print-warn #view-dash,body.print-warn #view-docs,body.print-warn #view-history,body.print-warn #view-settings,body.print-warn .toast{display:none!important}
+  body.print-warn #view-hr{display:block!important}
+  body.print-warn #view-hr>*:not(#hrBox){display:none!important}
+  body.print-warn #hrBox>*:not(#warnSheet){display:none!important}
+  body.print-warn #hrBox #warnSheet{page:sf;box-shadow:none;margin:0;width:210mm;height:296mm;min-height:0;overflow:hidden}
+}
 .emp-av{border-radius:50%;object-fit:cover;flex:none;display:inline-block;vertical-align:middle;background:#E8F1EC}
 .emp-av.ini{display:inline-flex;align-items:center;justify-content:center;color:#0B4A37;font-weight:700;background:#E3EEE8}
 .emp-cell{display:flex;align-items:center;gap:9px}
@@ -554,7 +560,7 @@ body.readonly .btn.primary:not(.keep){opacity:.55}
       <div class="rep-list" id="repList"></div>
       <div>
         <div class="row no-print" style="margin-bottom:12px">
-          <div class="seg"><button id="segDeals" onclick="setRepMode('deals')" data-t="dealsTab"></button><button id="segRank" onclick="setRepMode('rank')">🏆 <span data-t="rankTab"></span></button><button id="segColl" onclick="setRepMode('coll')">💰 <span data-t="collTab"></span></button><button id="segDev" onclick="setRepMode('dev')">🏢 <span data-t="devTab"></span></button><button id="segWarn" onclick="setRepMode('warn')">⚠️ <span data-t="warnTab"></span></button></div>
+          <div class="seg"><button id="segDeals" onclick="setRepMode('deals')" data-t="dealsTab"></button><button id="segRank" onclick="setRepMode('rank')">🏆 <span data-t="rankTab"></span></button><button id="segColl" onclick="setRepMode('coll')">💰 <span data-t="collTab"></span></button><button id="segDev" onclick="setRepMode('dev')">🏢 <span data-t="devTab"></span></button></div>
           <select id="collAgent" onchange="pickCollAgent(this.value)" style="display:none;max-width:200px"></select>
           <select id="devSel" onchange="pickDev(this.value)" style="display:none;max-width:220px"></select>
           <span class="spacer"></span>
@@ -572,7 +578,7 @@ body.readonly .btn.primary:not(.keep){opacity:.55}
   <section class="view" id="view-hr">
     <div class="row no-print" style="margin-bottom:12px">
       <h2 style="margin:0">👥 <span data-t="nav_hr"></span></h2>
-      <div class="seg"><button id="hrSeg_emp" onclick="setHR('emp')">👥 <span data-t="hrEmps"></span></button><button id="hrSeg_cert" onclick="setHR('cert')">📜 <span data-t="hrCert"></span></button><button id="hrSeg_pay" onclick="setHR('pay')">🧾 <span data-t="hrPay"></span></button><button id="hrSeg_bday" onclick="setHR('bday')">🎂 <span data-t="hr_bdTab"></span><span class="seg-badge" id="hrExpBadge"></span></button></div>
+      <div class="seg"><button id="hrSeg_emp" onclick="setHR('emp')">👥 <span data-t="hrEmps"></span></button><button id="hrSeg_cert" onclick="setHR('cert')">📜 <span data-t="hrCert"></span></button><button id="hrSeg_pay" onclick="setHR('pay')">🧾 <span data-t="hrPay"></span></button><button id="hrSeg_bday" onclick="setHR('bday')">🎂 <span data-t="hr_bdTab"></span><span class="seg-badge" id="hrExpBadge"></span></button><button id="hrSeg_warn" onclick="setHR('warn')">⚠️ <span data-t="warnTab"></span></button></div>
       <span class="spacer"></span>
       <button class="btn primary" onclick="openEmp()">＋ <span data-t="hrNewEmp"></span></button>
     </div>
@@ -1145,11 +1151,11 @@ function commFor(e,from,to){if(!e.agent)return [];const rows=[];
     rows.push({d,pct:me.pct,paidDate:me.paidDate,amt:calc(d).commEx*me.pct/100})}
   return rows.sort((x,y)=>x.paidDate.localeCompare(y.paidDate))}
 function undatedComm(){let n=0;const linked=EMPS().map(e=>e.agent).filter(Boolean);for(const d of DB.deals)for(const x of shares(d))if(x.paid&&!x.paidDate&&linked.includes(x.agent))n++;return n}
-function setHR(m){HR_MODE=m;localSet("rem_hr",m);CERT_VIEW=null;PAY_VIEW=null;renderHR();window.scrollTo(0,0)}
+function setHR(m){WARN_VIEW=null;HR_MODE=m;localSet("rem_hr",m);CERT_VIEW=null;PAY_VIEW=null;renderHR();window.scrollTo(0,0)}
 function renderHR(){const box=$("#hrBox");if(!box)return;
-  ["emp","cert","pay","bday"].forEach(k=>$("#hrSeg_"+k).classList.toggle("on",HR_MODE===k));
+  ["emp","cert","pay","bday","warn"].forEach(k=>$("#hrSeg_"+k).classList.toggle("on",HR_MODE===k));
   {const n=expiries().length,bd=$("#hrExpBadge");bd.textContent=n||"";bd.style.display=n?"":"none"}
-  box.innerHTML=HR_MODE==="cert"?hrCertHtml():HR_MODE==="pay"?hrPayHtml():HR_MODE==="bday"?hrBdayHtml():hrEmpHtml()}
+  box.innerHTML=HR_MODE==="cert"?hrCertHtml():HR_MODE==="pay"?hrPayHtml():HR_MODE==="bday"?hrBdayHtml():HR_MODE==="warn"?(WARN_VIEW?renderWarnLetter():`<div class="row no-print" style="margin-bottom:10px"><span class="spacer"></span><button class="btn" onclick="exportWarnX()">⬇ ${t("exportExcel")}</button></div>`+renderWarn()):hrEmpHtml()}
 // employees
 function hrEmpHtml(){
   const list=[...EMPS()].sort((a,b)=>(empActive(b)-empActive(a))||(a.no||0)-(b.no||0));
@@ -1399,7 +1405,7 @@ const GCOLS=[["c_deals","n",0],["c_volume","vol",1],["c_commEx","commEx",1],["c_
 const leftMap=()=>DB.settings.leftAgents||{};
 const isLeft=a=>!!leftMap()[a];
 const agLabel=a=>isLeft(a)?`${a} (${t("agLeft")})`:a;
-const activeAgents=()=>DB.settings.agents.filter(a=>!isLeft(a));
+const activeAgents=()=>hrOnly()?WI().active:DB.settings.agents.filter(a=>!isLeft(a));
 function groupRows(list,by){
   const keys=by==="type"?["Sale","Rent"]:allAgents();
   return keys.map(k=>({key:k,label:by==="type"?t(k):agLabel(k),s:by==="type"?sum(list.filter(d=>d.type===k)):sumForAgent(list,k)})).filter(r=>by==="type"||!isLeft(r.key)||r.s.n);
@@ -1658,7 +1664,7 @@ function renderRepList(){
   $("#repList").innerHTML=h;
 }
 function openReport(kind,idx){CUR_REPORT={kind,idx};RANK_CERT=null;showView("reports");renderRepList();renderReport();window.scrollTo(0,0)}
-let REP_MODE=["rank","coll","dev","warn"].includes(localGet("rem_repmode"))?localGet("rem_repmode"):"deals";
+let REP_MODE=["rank","coll","dev"].includes(localGet("rem_repmode"))?localGet("rem_repmode"):"deals";
 function setRepMode(m){REP_MODE=m;RANK_CERT=null;localSet("rem_repmode",m);renderReport()}
 function rankRows(list){
   const rows=allAgents().map(a=>({agent:a,s:sumForAgent(list,a)})).filter(r=>!isLeft(r.agent)||r.s.n);
@@ -1752,7 +1758,7 @@ function devSheet(kind,idx,dev=""){
 // ================= agent warnings =================
 let WARN_VIEW=null;
 const WARN_TITLES=[null,"Reminder Notice","Second Warning","Final Warning"];
-const warnDays=()=>{const w=DB.settings.warnDays;return Array.isArray(w)&&w.length===3?w:[30,60,90]};
+const warnDays=()=>{if(hrOnly())return WI().warnDays||[30,60,90];const w=DB.settings.warnDays;return Array.isArray(w)&&w.length===3?w:[30,60,90]};
 const isoToday=()=>{const n=new Date();return `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`};
 const dmyS=x=>x?x.split("-").reverse().join("/"):"—";
 function agentLast(a){let last=null;for(const d of DB.deals)if(shares(d).some(x=>x.agent===a)&&(!last||d.date>last))last=d.date;return last}
@@ -1801,12 +1807,12 @@ function warnText(a,lv,st){
   return b+P(`Regards,`)+P(`<b>Management</b><br>${esc(DB.settings.company)}`);
 }
 function nextRef(){const y=new Date().getFullYear(),n=(DB.warnings||[]).filter(w=>String(w.ref).includes(`-${y}-`)).length+1;return `NC-W-${y}-${String(n).padStart(3,"0")}`}
-function openWarn(a){const st=warnStatus(a),lv=st.next||1;WARN_VIEW={agent:a,level:lv,ref:nextRef(),date:isoToday(),days:st.days,last:st.last,text:warnText(a,lv,st),saved:false};renderReport();window.scrollTo(0,0)}
-function reopenWarn(id){const w=(DB.warnings||[]).find(x=>x.id===id);if(!w)return;WARN_VIEW={...w,saved:true};renderReport();window.scrollTo(0,0)}
-function setWarnLevel(lv){if(!WARN_VIEW||WARN_VIEW.saved)return;lv=+lv;WARN_VIEW.level=lv;WARN_VIEW.text=warnText(WARN_VIEW.agent,lv,warnStatus(WARN_VIEW.agent));renderReport()}
+function openWarn(a){const st=warnStatus(a),lv=st.next||1;WARN_VIEW={agent:a,level:lv,ref:nextRef(),date:isoToday(),days:st.days,last:st.last,text:warnText(a,lv,st),saved:false};renderHR();window.scrollTo(0,0)}
+function reopenWarn(id){const w=(DB.warnings||[]).find(x=>x.id===id);if(!w)return;WARN_VIEW={...w,saved:true};renderHR();window.scrollTo(0,0)}
+function setWarnLevel(lv){if(!WARN_VIEW||WARN_VIEW.saved)return;lv=+lv;WARN_VIEW.level=lv;WARN_VIEW.text=warnText(WARN_VIEW.agent,lv,warnStatus(WARN_VIEW.agent));renderHR()}
 function renderWarnLetter(){
   const w=WARN_VIEW;
-  let h=`<div class="wl-tools no-print"><button class="btn" onclick="WARN_VIEW=null;renderReport()">← ${t("wBack")}</button>
+  let h=`<div class="wl-tools no-print"><button class="btn" onclick="WARN_VIEW=null;renderHR()">← ${t("wBack")}</button>
     ${w.saved?`<span class="muted">${t("wSavedNote")}</span>`:`<label class="muted">${t("wLevel")}: <select onchange="setWarnLevel(this.value)">${[1,2,3].map(l=>`<option value="${l}" ${l===w.level?"selected":""}>${WARN_TITLES[l]}</option>`).join("")}</select></label><span class="muted">${t("wEditHint")}</span>`}
     <span class="spacer"></span><button class="btn primary" onclick="issueWarn()">📄 ${w.saved?t("wPrintAgain"):t("wIssuePdf")}</button></div>
   <div id="warnSheet"><img class="sf-wm" src="${FORM_WM}" alt=""><div class="sf-head"><img src="${FORM_LOGO}" alt=""><h1>${WARN_TITLES[w.level]}</h1></div>
@@ -1821,7 +1827,7 @@ async function issueWarn(){
   if(!w.saved){const body=$("#wlBody");w.text=body?body.innerHTML:w.text;
     const rec={id:Date.now().toString(36),ref:w.ref,agent:w.agent,level:w.level,date:w.date,days:w.days,last:w.last,text:w.text};
     DB.warnings=DB.warnings||[];DB.warnings.push(rec);WARN_VIEW={...rec,saved:true};
-    persist({act:"warning",label:`${w.agent} · ${WARN_TITLES[w.level]} · ${w.ref}`});renderReport()}
+    persist({act:"warning",label:`${w.agent} · ${WARN_TITLES[w.level]} · ${w.ref}`});renderHR()}
   const old=document.title;document.title=`Warning_${WARN_VIEW.agent.replace(/[^\w؀-ۿ]+/g,"_")}_${WARN_VIEW.ref}`;
   document.body.classList.add("print-warn");toast(t("pdfHint")||"",5000);setTimeout(()=>{window.print();document.title=old},150);
 }
@@ -1844,7 +1850,7 @@ function collSheet(kind,idx,ag=""){
   return {name:nm,rtl:LANG==="ar",cols:[6,12,30,24,24,10,14,18,16,16,18,18,12],rows,merge:["A1:F1"]};
 }
 function renderReport(){
-  $("#segDeals").classList.toggle("on",REP_MODE==="deals");$("#segRank").classList.toggle("on",REP_MODE==="rank");$("#segColl").classList.toggle("on",REP_MODE==="coll");$("#segDev").classList.toggle("on",REP_MODE==="dev");$("#segWarn").classList.toggle("on",REP_MODE==="warn");
+  $("#segDeals").classList.toggle("on",REP_MODE==="deals");$("#segRank").classList.toggle("on",REP_MODE==="rank");$("#segColl").classList.toggle("on",REP_MODE==="coll");$("#segDev").classList.toggle("on",REP_MODE==="dev");
   if(REP_MODE!=="warn")WARN_VIEW=null;
   if(REP_MODE==="warn"){$("#devSel").style.display="none";$("#collAgent").style.display="none";$("#reportBox").innerHTML=WARN_VIEW?renderWarnLetter():renderWarn();return}
   const ds=$("#devSel");ds.style.display=REP_MODE==="dev"?"":"none";const devNames=[...new Set(DB.deals.map(devOf).filter(Boolean))].sort((a,b)=>a.localeCompare(b));if(DEV_SEL&&!devNames.includes(DEV_SEL))DEV_SEL="";
@@ -2054,7 +2060,7 @@ function bootUI(){
 }
 // ================= Google sign-in + Google Drive storage (cloud edition) =================
 const CLOUD={clientId:"1079765289163-64q1n22ll8utl77b6viq85en5tcolqrv.apps.googleusercontent.com",owner:"jon.aboasly@gmail.com",rootName:"Nova Crystal Deals"};
-const FOLDER_MT="application/vnd.google-apps.folder",GAPI_BASE="https://www.googleapis.com/",HR_FILE="NovaCrystal_HR_Data.json",HR_KEYS=["employees","salaryCerts"];
+const FOLDER_MT="application/vnd.google-apps.folder",GAPI_BASE="https://www.googleapis.com/",HR_FILE="NovaCrystal_HR_Data.json",HR_KEYS=["employees","salaryCerts","warnings"];
 let TOK=null,TOK_EXP=0,ME=null,TC=null,TC_CB=null,TC_ERR=null,HRROOT=null,HRINFO=null,POLL_T=null,AUTH_BAR=false,UI_DEFER=false;
 let ACCESS={deals:false,hr:false,dealsEdit:false,hrEdit:false};
 const REMOTE={deals:null,hr:null},BASE={deals:null,hr:null},CHECK={deals:null,hr:null};
@@ -2193,8 +2199,8 @@ function commInfo(){
   const log=[],und={};
   for(const d of DB.deals)for(const x of shares(d)){if(!x.paid)continue;
     if(x.paidDate)log.push({agent:x.agent,paidDate:x.paidDate,amt:Math.round(calc(d).commEx*x.pct)/100});else und[x.agent]=(und[x.agent]||0)+1}
-  return {company:DB.settings.company,vat:DB.settings.vat,agents:allAgents(),leftAgents:DB.settings.leftAgents||[],commLog:log,undated:und}}
-function hrCore(){return {employees:DB.employees||[],salaryCerts:DB.salaryCerts||[]}}
+  return {company:DB.settings.company,vat:DB.settings.vat,agents:allAgents(),leftAgents:DB.settings.leftAgents||{},commLog:log,undated:und,warn:warnInfo()}}
+function hrCore(){return {employees:DB.employees||[],salaryCerts:DB.salaryCerts||[],warnings:DB.warnings||[]}}
 function hrPart(){return Object.assign(hrCore(),{info:ACCESS.deals?commInfo():(HRINFO||{})})}
 const partStr=p=>JSON.stringify(p==="deals"?dealsPart():hrPart());
 function fixSettings(){
@@ -2205,8 +2211,8 @@ function fixSettings(){
 }
 function applyPart(p,j){
   if(p==="deals"){const keep=hrCore();DB=Object.assign({},j||{},keep);fixSettings()}
-  else{j=j||{};DB.employees=j.employees||[];DB.salaryCerts=j.salaryCerts||[];
-    if(!ACCESS.deals){HRINFO=j.info||{};const I=HRINFO;DB.settings=Object.assign(DB.settings||{},{company:(I.company&&!/^REM\b/i.test(I.company))?I.company:"Nova Crystal Line Real Estate L.L.C",vat:I.vat??5,agents:I.agents||[],leftAgents:I.leftAgents||[],developers:[]});DB.deals=[];DB.warnings=[]}}
+  else{j=j||{};DB.employees=j.employees||[];DB.salaryCerts=j.salaryCerts||[];DB.warnings=j.warnings||[];
+    if(!ACCESS.deals){HRINFO=j.info||{};const I=HRINFO;DB.settings=Object.assign(DB.settings||{},{company:(I.company&&!/^REM\b/i.test(I.company))?I.company:"Nova Crystal Line Real Estate L.L.C",vat:I.vat??5,agents:I.agents||[],leftAgents:I.leftAgents||{},developers:[],warnDays:(I.warn&&I.warn.warnDays)||undefined});DB.deals=[]}}
 }
 // three-way merge: keep both people's changes; a record changed on both sides takes this device's version
 function merge3(b,l,r){
@@ -2240,9 +2246,10 @@ async function cloudStart(){
   ACCESS={deals:!!ROOT,hr:!!HRROOT,dealsEdit:!!(roots.deals&&roots.deals.capabilities&&roots.deals.capabilities.canAddChildren),hrEdit:!!(roots.hr&&roots.hr.capabilities&&roots.hr.capabilities.canAddChildren)};
   DB={settings:{},deals:[],warnings:[],employees:[],salaryCerts:[]};
   let fresh=false;
-  if(ROOT){const m=await fileMeta(ROOT,DATA_FILE);const j=m?await readMetaJSON(m):null;REMOTE.deals=m?m.version:null;fresh=!m;applyPart("deals",j||{settings:{},deals:[],warnings:[]});BASE.deals=m&&j?JSON.stringify(j):null}
+  let oldW=null;if(ROOT){const m=await fileMeta(ROOT,DATA_FILE);const j=m?await readMetaJSON(m):null;oldW=j&&Array.isArray(j.warnings)&&j.warnings.length?j.warnings:null;REMOTE.deals=m?m.version:null;fresh=!m;applyPart("deals",j||{settings:{},deals:[],warnings:[]});BASE.deals=m&&j?JSON.stringify(j):null}
   if(HRROOT){const m=await fileMeta(HRROOT,HR_FILE);const j=m?await readMetaJSON(m):null;REMOTE.hr=m?m.version:null;applyPart("hr",j);BASE.hr=m&&j?JSON.stringify(j):null}
   fixSettings();if(!ACCESS.deals)applyPart("hr",JSON.parse(BASE.hr||"{}"));
+  if(oldW&&!(DB.warnings||[]).length&&ACCESS.hrEdit)DB.warnings=oldW;
   await loadHistory();
   if(fresh&&ACCESS.dealsEdit)await persist({act:"init"});
   cloudChrome();afterOpen();startPoll();return true;
@@ -2459,6 +2466,20 @@ async function delEmpFile(i){
 }
 async function openEmpFolder(){const e=EMP_ID?empById(EMP_ID):null;if(!e||!hrRoot())return;const w=window.open("about:blank","_blank");
   try{const d=await dirOf(hrRoot(),["Employee Files",empDirName(e)],true);if(w)w.location=d.url}catch(err){if(w)w.close();toast(String(err.message||err))}}
+
+// ================= Agent warnings live in HR =================
+// people with HR access but no access to deals get a summary (agent, deal date, company net share) in the HR file
+function warnInfo(){
+  const rows=[];for(const d of DB.deals){const sh=shares(d),tp=sh.reduce((q,x)=>q+x.pct,0),c=calc(d);
+    for(const x of sh){const w=tp>0?x.pct/tp:1/sh.length;rows.push({a:x.agent,date:d.date,net:Math.round(c.net*w*100)/100})}}
+  return {deals:rows,active:activeAgents(),warnDays:warnDays()}}
+const _agentLast=agentLast,_dealsIn=dealsIn,_sumForAgent=sumForAgent;
+const WI=()=>(typeof HRINFO!=="undefined"&&HRINFO&&HRINFO.warn)||{deals:[],active:[],warnDays:[30,60,90]};
+const hrOnly=()=>typeof ACCESS!=="undefined"&&!ACCESS.deals&&ACCESS.hr;
+agentLast=function(a){if(!hrOnly())return _agentLast(a);let l=null;for(const x of WI().deals)if(x.a===a&&(!l||x.date>l))l=x.date;return l};
+dealsIn=function(f,t2){if(!hrOnly())return _dealsIn(f,t2);return WI().deals.filter(x=>x.date>=f&&x.date<=t2)};
+sumForAgent=function(list,a){if(!hrOnly())return _sumForAgent(list,a);const s={n:0,net:0};for(const x of list)if(x.a===a){s.n++;s.net+=x.net}return s};
+function exportWarnX(){doExport(`NovaCrystal_Agent_Warnings_${isoToday()}.xlsx`,[warnSheetX()])}
 
 function accountMenu(){if(!ME)return;if(confirm(t("cSignOutQ").replace("{e}",ME.email)))cloudSignOut()}
 const _renderSettings=renderSettings;renderSettings=function(){_renderSettings();if(ME&&$("#acctLine"))$("#acctLine").innerHTML=esc(t("cSignedAs"))+" <b>"+esc(ME.email)+"</b>"};
