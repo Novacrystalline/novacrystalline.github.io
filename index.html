@@ -2785,7 +2785,7 @@ async function kycPdf(office){
       else{const g=new Map();for(const d of [...ds].reverse()){const k=d.project||"—";if(!g.has(k))g.set(k,[]);if(d.unit)g.get(k).push(d.unit)}prop=[...g].map(([p,u])=>u.length?`${p} ${u.join(", ")}`:p).join(" · ")}
       set("Property",prop);try{if(prop.length>75)f.getTextField("Property").setFontSize(prop.length>115?5.5:6.5)}catch(e){}
       const tot=ds.reduce((x,d)=>x+(+d.price||0),0);set("Transaction value",tot?fmt0(tot):"")}}
-    if(office){set("Office use",[`Risk rating: ${c.risk?RISK[c.risk][0]:"—"}`,`Sanctions screening: ${c.screenDate?dmyP(c.screenDate):"—"}${c.screenResult?" — "+c.screenResult:""}`,c.office?`Notes: ${c.office}`:"","","Verified by: ______________________    Signature: ______________________    Date: "+dmyP(isoToday())].filter((x,i)=>x!==""||i>2).join("\n"));
+    if(office){
       try{const png=await pdf.embedPng(b64bytes(HR_STAMP.split(",")[1]));const wd=f.getTextField("Office use").acroField.getWidgets()[0],r=wd.getRectangle(),pr=wd.P(),pg=pdf.getPages().find(x=>pr&&x.ref===pr)||pdf.getPages()[pdf.getPageCount()-1],w=120,h=w*png.height/png.width;pg.drawImage(png,{x:r.x+r.width-w-14,y:r.y+12,width:w,height:h,opacity:.95})}catch(e){}}
     // Arabic or other non-Latin text: the standard PDF font can't draw it, so let the PDF viewer draw those fields itself
     const {StandardFonts,PDFName,PDFBool,PDFTextField}=window.PDFLib,helv=await pdf.embedFont(StandardFonts.Helvetica);let other=false;
