@@ -2770,9 +2770,12 @@ const b64bytes=b=>Uint8Array.from(atob(b),ch=>ch.charCodeAt(0));
 function kycDealPick(){const c=clById(CL_ID),ds=c?clDeals(c):[];const sel=$("#clKycDeal"),cur=sel.value;sel.innerHTML=`<option value="">${KL("— no deal —","— بلا صفقة —")}</option>`+(ds.length>1?`<option value="__all">${KL(`All deals (${ds.length})`,`كل الصفقات (${ds.length})`)}</option>`:"")+ds.map(d=>`<option value="${d.id}">${dmyS(d.date)} · ${esc(d.type)} · ${esc(d.project||"")}</option>`).join("");if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur;else if(ds[0])sel.value=ds[0].id}
 async function kycPdf(office){
   const c=saveClient(false);if(!c)return;toast(KL("Preparing the KYC form…","عم يجهّز فورم الـ KYC…"),20000);
-  try{const {PDFDocument}=await loadPdfLib();const pdf=await PDFDocument.load(b64bytes(KYC_TPL));const f=pdf.getForm();
+  try{const {PDFDocument}=await loadPdfLib();
+    // office copy: start from the form the client signed (keeps their signature, date and answers exactly as signed)
+    let src=null,srcName="";if(office){const s=await signedKycFile(c);if(s){src=s.bytes;srcName=s.name}}
+    const pdf=await PDFDocument.load(src||b64bytes(KYC_TPL));const f=pdf.getForm();
     const set=(n,v)=>{try{const tf=f.getTextField(n);v=v?String(v):"";if(tf.getMaxLength()!==undefined&&v.length>tf.getMaxLength())tf.setMaxLength(undefined);tf.setText(v)}catch(e){}},chk=(n,on)=>{try{const b=f.getCheckBox(n);on?b.check():b.uncheck()}catch(e){}};
-    for(const [k,fn,,,kind] of KYC_TXT)set(fn,kind==="date"?dmyP(c[k]):c[k]);
+    if(!src){for(const [k,fn,,,kind] of KYC_TXT)set(fn,kind==="date"?dmyP(c[k]):c[k]);
     chk("Gender Male",c.gender==="male");chk("Gender Female",c.gender==="female");chk("UAE residency Yes",c.uaeRes==="yes");chk("UAE residency No",c.uaeRes==="no");
     for(const [k,fn] of KYC_Q){chk(fn+" Yes",c[k]==="yes");chk(fn+" No",c[k]==="no");set(fn+" Specify",c[k+"Spec"])}
     for(const [k,fn] of KYC_CB)chk(fn,!!c[k]);
@@ -2781,14 +2784,15 @@ async function kycPdf(office){
       let prop;if(ds.length===1){const d=ds[0];prop=[d.project,d.unit?"unit "+d.unit:""].filter(Boolean).join(", ")}
       else{const g=new Map();for(const d of [...ds].reverse()){const k=d.project||"—";if(!g.has(k))g.set(k,[]);if(d.unit)g.get(k).push(d.unit)}prop=[...g].map(([p,u])=>u.length?`${p} ${u.join(", ")}`:p).join(" · ")}
       set("Property",prop);try{if(prop.length>75)f.getTextField("Property").setFontSize(prop.length>115?5.5:6.5)}catch(e){}
-      const tot=ds.reduce((x,d)=>x+(+d.price||0),0);set("Transaction value",tot?fmt0(tot):"")}
+      const tot=ds.reduce((x,d)=>x+(+d.price||0),0);set("Transaction value",tot?fmt0(tot):"")}}
     if(office){set("Office use",[`Risk rating: ${c.risk?RISK[c.risk][0]:"—"}`,`Sanctions screening: ${c.screenDate?dmyP(c.screenDate):"—"}${c.screenResult?" — "+c.screenResult:""}`,c.office?`Notes: ${c.office}`:"","","Verified by: ______________________    Signature: ______________________    Date: "+dmyP(isoToday())].filter((x,i)=>x!==""||i>2).join("\n"));
-      try{const png=await pdf.embedPng(b64bytes(HR_STAMP.split(",")[1]));const r=f.getTextField("Office use").acroField.getWidgets()[0].getRectangle(),pg=pdf.getPages()[2],w=120,h=w*png.height/png.width;pg.drawImage(png,{x:r.x+r.width-w-14,y:r.y+12,width:w,height:h,opacity:.95})}catch(e){}}
+      try{const png=await pdf.embedPng(b64bytes(HR_STAMP.split(",")[1]));const wd=f.getTextField("Office use").acroField.getWidgets()[0],r=wd.getRectangle(),pr=wd.P(),pg=pdf.getPages().find(x=>pr&&x.ref===pr)||pdf.getPages()[pdf.getPageCount()-1],w=120,h=w*png.height/png.width;pg.drawImage(png,{x:r.x+r.width-w-14,y:r.y+12,width:w,height:h,opacity:.95})}catch(e){}}
     // Arabic or other non-Latin text: the standard PDF font can't draw it, so let the PDF viewer draw those fields itself
     const {StandardFonts,PDFName,PDFBool,PDFTextField}=window.PDFLib,helv=await pdf.embedFont(StandardFonts.Helvetica);let other=false;
-    for(const fld of f.getFields()){if(!(fld instanceof PDFTextField))continue;const v=fld.getText()||"";
+    for(const fld of f.getFields()){if(!(fld instanceof PDFTextField))continue;if(src&&fld.getName()!=="Office use")continue;const v=fld.getText()||"";
       try{helv.encodeText(v);fld.defaultUpdateAppearances(helv)}catch(e){other=true}}
-    if(other)f.acroForm.dict.set(PDFName.of("NeedAppearances"),PDFBool.True);
+    if(other||src)f.acroForm.dict.set(PDFName.of("NeedAppearances"),PDFBool.True);
+    if(office&&!src)toast(KL("No signed KYC from the client in their files yet — the office copy is made from the record, without the client's signature.","ما في فورم KYC موقّع من الزبون بملفاتو بعد — نسخة المكتب انعملت من السجل، بلا توقيع الزبون."),8000);
     const bytes=await pdf.save({updateFieldAppearances:false});$("#toast").classList.remove("show");
     const fname=`KYC_${c.name.replace(/[^\w؀-ۿ]+/g,"_")}${office?"_office":""}.pdf`,file=new File([bytes],fname,{type:"application/pdf"});
     // phone: open the share sheet (WhatsApp, email…); laptop: download
@@ -2799,6 +2803,11 @@ async function kycPdf(office){
     downloadBlob(file,fname);toast(KL("Saved to Downloads: ","انحفظ بالتنزيلات: ")+fname,6000);
   }catch(e){toast(String(e.message||e),8000)}
 }
+// newest signed KYC PDF in the client's files (saved by "Import filled form", or any PDF with "KYC" and "sign" in its name)
+async function signedKycFile(c){
+  const L=(c.files||[]).filter(x=>/\.pdf$/i.test(x.name)&&/kyc/i.test(x.name)&&/sign/i.test(x.name)).sort((a,b)=>String(b.added).localeCompare(String(a.added)));
+  for(const x of L){try{const d=await dirOf(ROOT,["Clients",clDirName(c)],false);const file=await (await d.getFileHandle(x.name)).getFile();return {bytes:new Uint8Array(await file.arrayBuffer()),name:x.name}}catch(e){if(e.auth)throw e}}
+  return null}
 async function kycImport(inp){
   const file=inp.files&&inp.files[0];inp.value="";const c=CL_ID?clById(CL_ID):null;if(!file||!c)return;
   try{const {PDFDocument}=await loadPdfLib();const pdf=await PDFDocument.load(await file.arrayBuffer());const f=pdf.getForm();
