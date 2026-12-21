@@ -2824,7 +2824,9 @@ async function kycImport(inp){
     else{const LB={gender:KL("Gender","الجنس"),uaeRes:KL("UAE residency","الإقامة")};for(const x of KYC_TXT)LB[x[0]]=KL(x[2],x[3]);for(const x of KYC_Q){LB[x[0]]=KL(x[2],x[3]);LB[x[0]+"Spec"]=KL(x[2],x[3])+" — "+KL("details","تفاصيل")}for(const x of KYC_CB)LB[x[0]]=KL(x[2],x[3]);
       if(!confirm(KL(`Update ${ch.length} field(s) from the client's form?\n\n`,`تحديث ${ch.length} خانة من فورم الزبون؟\n\n`)+ch.slice(0,30).map(k=>`• ${LB[k]||k}: ${o[k]===true?"✓":o[k]}`).join("\n")))return;
       Object.assign(c,o)}
-    const sig=get("Client Signature");if(sig||ch.length)c.signed=c.signed||!!sig;
+    // signed = typed signature, or a signature drawn on the PDF (ink / stamp / markup)
+    let drawn=false;try{const {PDFName}=window.PDFLib;for(const pg of pdf.getPages()){const an=pg.node.Annots();if(!an)continue;for(let i=0;i<an.size();i++){const o=an.lookup(i),st=o&&o.get(PDFName.of("Subtype"));if(st&&!/Widget|Link/.test(String(st)))drawn=true}}}catch(e){}
+    const sig=get("Client Signature");if(sig||drawn)c.signed=true;
     await putClFiles(c,[new File([await file.arrayBuffer()],`KYC signed ${isoToday()}.pdf`,{type:"application/pdf"})]);
     await persist({act:"kycImport",label:c.name});openClient(c.id);toast(KL("KYC form imported and saved to the client's files.","انقرا الفورم وانحفظ بملفات الزبون."),6000);
   }catch(e){toast(e.auth?t("cExpired"):String(e.message||e),8000);if(e.auth)needAuth()}
