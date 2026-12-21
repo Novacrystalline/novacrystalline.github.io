@@ -2789,7 +2789,13 @@ async function kycPdf(office){
       set("Property",prop);try{if(prop.length>75)f.getTextField("Property").setFontSize(prop.length>115?5.5:6.5)}catch(e){}
       const tot=ds.reduce((x,d)=>x+(+d.price||0),0);set("Transaction value",tot?fmt0(tot):"")}}
     if(office){
-      try{const png=await pdf.embedPng(b64bytes(HR_STAMP.split(",")[1]));const wd=f.getTextField("Office use").acroField.getWidgets()[0],r=wd.getRectangle(),pr=wd.P(),pg=pdf.getPages().find(x=>pr&&x.ref===pr)||pdf.getPages()[pdf.getPageCount()-1],w=120,h=w*png.height/png.width;pg.drawImage(png,{x:r.x+r.width-w-14,y:r.y+12,width:w,height:h,opacity:.95})}catch(e){}}
+      try{const png=await pdf.embedPng(b64bytes(HR_STAMP.split(",")[1])),w=120,h=w*png.height/png.width;let pg,x,y;
+        try{const wd=f.getTextField("Office use").acroField.getWidgets()[0],r=wd.getRectangle(),pr=wd.P();pg=pdf.getPages().find(q=>pr&&q.ref===pr)||pdf.getPages()[pdf.getPageCount()-1];x=r.x+r.width-w-14;y=r.y+12}
+        catch(e){pg=pdf.getPages()[pdf.getPageCount()-1];const sz=pg.getSize();x=sz.width-w-60;y=80}   // older forms without an office field: bottom of the last page
+        // as a stamp annotation, so it sits on top of anything the client's PDF app added
+        const L=window.PDFLib,ctx=pdf.context,ops=L.drawImage("NovaStamp",{x:0,y:0,width:w,height:h,rotate:L.degrees(0),xSkew:L.degrees(0),ySkew:L.degrees(0)});
+        const xo=ctx.register(ctx.formXObject(ops,{BBox:[0,0,w,h],Resources:{XObject:{NovaStamp:png.ref}}}));
+        const an=ctx.register(ctx.obj({Type:"Annot",Subtype:"Stamp",Rect:[x,y,x+w,y+h],F:4,Name:"NovaStamp",AP:{N:xo}}));pg.node.addAnnot(an)}catch(e){console.warn("stamp",e)}}
     // Arabic or other non-Latin text: the standard PDF font can't draw it, so let the PDF viewer draw those fields itself
     const {StandardFonts,PDFName,PDFBool,PDFTextField}=window.PDFLib,helv=await pdf.embedFont(StandardFonts.Helvetica);let other=false;
     for(const fld of f.getFields()){if(!(fld instanceof PDFTextField))continue;if(src&&fld.getName()!=="Office use")continue;const v=fld.getText()||"";
@@ -2808,7 +2814,7 @@ async function kycPdf(office){
 }
 // newest signed KYC PDF in the client's files (saved by "Import filled form", or any PDF with "KYC" and "sign" in its name)
 async function signedKycFile(c){
-  const L=(c.files||[]).filter(x=>/\.pdf$/i.test(x.name)&&/kyc/i.test(x.name)&&/sign/i.test(x.name)).sort((a,b)=>String(b.added).localeCompare(String(a.added)));
+  const L=(c.files||[]).filter(x=>/\.pdf$/i.test(x.name)&&/kyc/i.test(x.name)&&/signed/i.test(x.name)&&!/not signed|unsigned/i.test(x.name)).sort((a,b)=>String(b.added).localeCompare(String(a.added)));
   for(const x of L){try{const d=await dirOf(ROOT,["Clients",clDirName(c)],false);const file=await (await d.getFileHandle(x.name)).getFile();return {bytes:new Uint8Array(await file.arrayBuffer()),name:x.name}}catch(e){if(e.auth)throw e}}
   return null}
 async function kycImport(inp){
@@ -2830,7 +2836,7 @@ async function kycImport(inp){
     // signed = typed signature, or a signature drawn on the PDF (ink / stamp / markup)
     let drawn=false;try{const {PDFName}=window.PDFLib;for(const pg of pdf.getPages()){const an=pg.node.Annots();if(!an)continue;for(let i=0;i<an.size();i++){const o=an.lookup(i),st=o&&o.get(PDFName.of("Subtype"));if(st&&!/Widget|Link/.test(String(st)))drawn=true}}}catch(e){}
     const sig=get("Client Signature");if(sig||drawn)c.signed=true;
-    await putClFiles(c,[new File([await file.arrayBuffer()],`KYC signed ${isoToday()}.pdf`,{type:"application/pdf"})]);
+    await putClFiles(c,[new File([await file.arrayBuffer()],`${(sig||drawn)?"KYC signed":"KYC form data (not signed)"} ${isoToday()}.pdf`,{type:"application/pdf"})]);
     await persist({act:"kycImport",label:c.name});openClient(c.id);toast(KL("KYC form imported and saved to the client's files.","انقرا الفورم وانحفظ بملفات الزبون."),6000);
   }catch(e){toast(e.auth?t("cExpired"):String(e.message||e),8000);if(e.auth)needAuth()}
 }
