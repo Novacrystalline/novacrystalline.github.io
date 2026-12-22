@@ -632,6 +632,7 @@ body.no-doc label:has(#em_eid),body.no-doc label:has(#em_eidExp),body.no-doc lab
 }
 @media screen and (max-width:760px){.rep-layout,.forms-layout{grid-template-columns:minmax(0,1fr)!important}.rep-list{max-height:190px;overflow-y:auto}.rep-layout .seg{flex-wrap:nowrap}.report .tablewrap{max-width:100%}.report{overflow-x:auto}}
 @media print{.kb{font-size:8px!important;padding:0 2px!important}}
+body:has(.overlay.sheet.show) .toast{bottom:auto;top:76px}
 nav button[data-view=dash]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2011.2%2012%204.5l8%206.7V20h-5.2v-5.4H9.2V20H4z%27/%3E%3C/svg%3E")}
 nav button[data-view=deals]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2020V9.5L10%207v13M10%2020V4.5l5-1V20M15%2020V9l4%201.8V20M3%2020h18M7.5%2012.5v0M7.5%2016v0M12.5%208v0M12.5%2012v0M12.5%2016v0M17%2014v0M17%2017v0%27/%3E%3C/svg%3E")}
 nav button[data-view=clients]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273.500%27%20y%3D%275.500%27%20width%3D%2717%27%20height%3D%2713%27%20rx%3D%272%27/%3E%3Ccircle%20cx%3D%279%27%20cy%3D%2711%27%20r%3D%272%27/%3E%3Cpath%20d%3D%27M6%2015.800c.5-1.500%201.600-2%203-2s2.500.5%203%202M14.500%2010h3.500M14.500%2013.500h3.500%27/%3E%3C/svg%3E")}
@@ -3515,8 +3516,17 @@ async function appPdf(){
       g.drawImage(i,0,s.y,w,s.e-s.y,x,y+th*k,cw,(s.e-s.y)*k);if(fi)g.drawImage(fi,x,ph-6*MM-fh,Math.round(cw),fh)})}
   PDF_OUT={name:title.replace(/[\\/:*?"<>|]+/g," ").trim()+".pdf",blob:new Blob([await pdf.save()],{type:"application/pdf"})};
 }
-async function pdfShare(){const f=new File([PDF_OUT.blob],PDF_OUT.name,{type:"application/pdf"});try{await navigator.share({files:[f],title:PDF_OUT.name});closeSheet()}catch(e){if(e.name!=="AbortError")toast(String(e.message||e))}}
-function pdfReady(){const f=new File([PDF_OUT.blob],PDF_OUT.name,{type:"application/pdf"}),sh=!!(navigator.canShare&&navigator.canShare({files:[f]}));$("#toast").classList.remove("show");
+// some phone browsers say they can share a file and then refuse: save it instead and show where it went
+let SHARE_BLOCKED=false;
+function savedSheet(name){$("#toast").classList.remove("show");sheet(`<div class="mh"><h3>${KL("Saved on the phone","انحفظ عالموبايل")}</h3><button class="btn sm" onclick="closeSheet()">✕</button></div><div class="mb">
+  <p style="margin-top:0">${KL("Your browser does not allow sharing straight from the app, so the file was sent to Downloads.","المتصفح ما بيسمح بالمشاركة من جوا البرنامج، فانبعت الملف عالتنزيلات.")}</p><p class="muted" dir="ltr" style="text-align:center">${esc(name)}</p>
+  <p>${KL("To send it: open the download notification, or <b>My Files → Downloads</b>, then press Share.","لتبعتو: افتح إشعار التنزيل، أو <b>My Files ← Downloads</b>، وبعدين كبّس Share.")}</p><button class="big-btn" onclick="closeSheet()">${ic("check")} ${KL("OK","تمام")}</button></div>`)}
+async function shareOrSave(blob,name){
+  if(!SHARE_BLOCKED)try{await navigator.share({files:[new File([blob],name,{type:"application/pdf"})]});closeSheet();return}
+    catch(e){if(e.name==="AbortError")return;SHARE_BLOCKED=true}
+  downloadBlob(blob,name);savedSheet(name)}
+const pdfShare=()=>shareOrSave(PDF_OUT.blob,PDF_OUT.name);
+function pdfReady(){const f=new File([PDF_OUT.blob],PDF_OUT.name,{type:"application/pdf"}),sh=!SHARE_BLOCKED&&!!(navigator.canShare&&navigator.canShare({files:[f]}));$("#toast").classList.remove("show");
   sheet(`<div class="mh"><h3>${KL("The PDF is ready","ملف الـ PDF جاهز")}</h3><button class="btn sm" onclick="closeSheet()">✕</button></div><div class="mb"><p class="muted" dir="ltr" style="margin-top:0;text-align:center">${esc(PDF_OUT.name)}</p>
     <button class="big-btn" onclick="downloadBlob(PDF_OUT.blob,PDF_OUT.name);closeSheet();toast(KL('Saved in Downloads','انحفظ بالتنزيلات'))">${ic("folder")} ${KL("Save to the phone","حفظ عالموبايل")}</button>
     ${sh?`<button class="link-btn" onclick="pdfShare()">${ic("link")} ${KL("Share (WhatsApp, email…)","مشاركة (واتساب، إيميل…)")}</button>`:""}</div>`)}
