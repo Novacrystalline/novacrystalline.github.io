@@ -680,6 +680,12 @@ nav::before{content:"";position:absolute;top:0;inset-inline:10px;height:var(--nh
 .form .co-row{flex-wrap:wrap}.form .co-row .co-a{flex:1 1 180px}.form .co-row .co-p{flex:0 1 90px;min-width:70px}.form .co-row .co-part{flex:1 1 130px}.form .co-row input[type=date]{flex:0 1 145px}
 @media screen and (max-width:760px){#view-settings .form{grid-template-columns:1fr!important}#view-settings .form>*{grid-column:auto!important;min-width:0}#view-settings .card{min-width:0}#view-settings input{min-width:0;max-width:100%}.modal.imp .mb{overflow-x:hidden}}
 @media screen and (max-width:760px){#agentsList .ag{flex-wrap:wrap}#agentsList .agn{flex:1 1 100%!important}}
+
+.scr{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}.scr-l{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line);line-height:1.7}.scr-l>div:first-child{flex:1 1 220px}.scr-l b{color:var(--navy)}.scr-l .muted{display:block;font-size:13px}.scr-la{display:flex;flex-direction:column;gap:7px;align-items:flex-start;font-size:13px}
+.scr-k{grid-template-columns:repeat(4,1fr)!important}.scr-k .kpi{text-align:start;font:inherit;color:inherit;cursor:pointer}.scr-k .kpi.on{outline:2px solid var(--navy)}.scr-n{cursor:pointer;font-size:16px;color:var(--navy)}
+.scr-h{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-top:8px}.scr-h.wait{border-color:#E0B252;background:#FFFBF0}.scr-h.same{border-color:#C0392B;background:#FDF1EF}.scr-h table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.5px;table-layout:fixed}.scr-h th,.scr-h td{background:none!important;color:inherit!important;position:static!important;text-align:start;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;white-space:normal}.scr-h tr>:first-child{width:23%;color:var(--muted)!important;font-weight:600}.scr-h tr.bad td{color:#B3261E!important;font-weight:700}.scr-h tr.ok td{color:#14613F!important;font-weight:700}.scr-h p{margin:4px 0 0;font-size:13.5px}.scr-red{color:#B3261E}
+.scr-stop{background:#FDECEA;border:1px solid #E5A29B;color:#8C1D16;border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.7}#scrBox .btn{margin-top:4px}body.cl-scr #clSearch{display:none}
+@media screen and (max-width:760px){.scr-k{grid-template-columns:1fr 1fr!important}}
 nav button[data-view=dash]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2011.2%2012%204.5l8%206.7V20h-5.2v-5.4H9.2V20H4z%27/%3E%3C/svg%3E")}
 nav button[data-view=deals]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2020V9.5L10%207v13M10%2020V4.5l5-1V20M15%2020V9l4%201.8V20M3%2020h18M7.5%2012.5v0M7.5%2016v0M12.5%208v0M12.5%2012v0M12.5%2016v0M17%2014v0M17%2017v0%27/%3E%3C/svg%3E")}
 nav button[data-view=clients]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273.500%27%20y%3D%275.500%27%20width%3D%2717%27%20height%3D%2713%27%20rx%3D%272%27/%3E%3Ccircle%20cx%3D%279%27%20cy%3D%2711%27%20r%3D%272%27/%3E%3Cpath%20d%3D%27M6%2015.800c.5-1.500%201.600-2%203-2s2.500.5%203%202M14.500%2010h3.500M14.500%2013.500h3.500%27/%3E%3C/svg%3E")}
@@ -4023,6 +4029,215 @@ async function moveGo(){if(!MOVE||!bothEdit())return;const ids=MOVE.map(x=>x.to)
    if(EMPS().some(x=>x.id!==EMP_ID&&normName(x.agent)===normName(n))){$("#empErr").textContent=KL("Another employee is already an agent with this name.","في موظف تاني وكيل بنفس الاسم.");return}
    const hit=allAgents().find(a=>normName(a)===normName(n))||n;if(![...s.options].some(o=>o.value===hit))s.add(new Option(hit,hit));s.value=hit}
   _s();if(!$("#empModal").classList.contains("show")&&ACCESS.deals)renderAll()}}
+
+// ================= sanctions screening: name matching (no page access here) =================
+const SCR=(()=>{
+  const strip=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const hasAr=s=>/[\u0621-\u064a]/.test(s);
+  // spelling variants of the same sound end up the same
+  const snd=w=>w.replace(/ph/g,"f").replace(/ch|tch/g,"x").replace(/gh/g,"9").replace(/dj|g/g,"j").replace(/9/g,"g").replace(/kh|ck|q|c/g,"k").replace(/sh/g,"x").replace(/dh/g,"d").replace(/th/g,"t").replace(/w/g,"u").replace(/v/g,"f").replace(/ou|oo|o/g,"u").replace(/ee|ei|ey|ai|ay|e|y/g,"i").replace(/(.)\1+/g,"$1");
+  const DROP=new Set(["al","el","bin","ben","ibn","bint","de","the","of","and","mr","mrs","ms","dr","na","llc","ltd","co","company","limited","fze","fzco","inc","est","for","in"]);
+  function latin(s){
+    s=" "+strip(s).replace(/['’`ʿʾ]/g,"").replace(/[^a-z]+/g," ")+" ";
+    s=s.replace(/ abd?[uea]?l? ?-?al+ah? /g," abdullah ").replace(/ (?:abd|abdul|abdel|abdal|abdur|abdu|abdi|abdol) (?:(?:al|el|ul|ur|ar|as|ash|az) )?([a-z]{3,}) /g," abdul$1 ");
+    const out=[];for(let w of s.trim().split(/\s+/)){if(!w||DROP.has(w)||w.length<2)continue;
+      if(/^abd[uae]?l+ah?$/.test(w)){out.push("abdlh");continue}
+      const m=w.match(/^abd(?:ul|el|al|ol|ur|ar|er|u|e|i)(?:al|el|r(?=r)|s(?=s)|)?([a-z]{3,})$/);if(m){out.push("abd"+snd(m[1]));continue}
+      if(/^(mohd|mhd|md|muh|moh|mohammed|mohamed|mohammad|mohamad|muhammad|muhammed|muhamad|muhamed|mouhamad|mouhammad|mouhamed|mohamet|mehmet|mehmed|mahomed|maxamed|mohmmad)$/.test(w)){out.push("muhamad");continue}
+      if(w.length>=5&&/^(al|el)/.test(w))w=w.slice(2);
+      out.push(snd(w))}
+    return out}
+  const AR={"أ":"ا","إ":"ا","آ":"ا","ى":"ي","ة":"ه","ؤ":"و","ئ":"ي","گ":"ك","ک":"ك","ی":"ي","ڤ":"ف"};
+  const ARDROP=new Set(["بن","ابن","بنت","ال","او","في","من","شركه","منظمه","جماعه"]);
+  function arab(s){
+    // PDF text swaps the joined letters lam-alef and writes the word Allah and "alm" in a different order
+    s=String(s||"").normalize("NFKC").replace(/[\u064b-\u065f\u0670\u0640]/g,"").replace(/[أإآىةؤئگکیڤ]/g,c=>AR[c]).replace(/[^\u0621-\u064a]+/g," ").replace(/هللا/g,"الله").replace(/(^| )امل/g,"$1الم").replace(/(^| )اال/g,"$1الا");
+    s=(" "+s+" ").replace(/ عبد (?:ال)?([^ ]{2,}) /g," عبد$1 ").replace(/ عبدال/g," عبد");
+    return s.trim().split(/\s+/).filter(w=>w.length>1&&!ARDROP.has(w)).map(w=>w.length>4&&w.startsWith("ال")?w.slice(2):w)}
+  const skL=w=>w.replace(/[aiu]/g,"").replace(/(.)\1+/g,"$1").replace(/(.)h$/,"$1"),skA=w=>w.replace(/[اويهء]/g,"");
+  function jw(a,b){if(a===b)return 1;const n=a.length,m=b.length,r=Math.max(0,Math.floor(Math.max(n,m)/2)-1),A=[],B=[];let k=0;
+    for(let i=0;i<n;i++)for(let j=Math.max(0,i-r);j<=Math.min(m-1,i+r);j++)if(!B[j]&&a[i]===b[j]){A[i]=B[j]=1;k++;break}
+    if(!k)return 0;let t=0,j=0;for(let i=0;i<n;i++)if(A[i]){while(!B[j])j++;if(a[i]!==b[j])t++;j++}
+    const s=(k/n+k/m+(k-t/2)/k)/3;let p=0;while(p<4&&a[p]===b[p]&&a[p])p++;return s+p*.1*(1-s)}
+  function same(a,b,ar){if(a===b)return 1;const sk=ar?skA:skL,x=sk(a),y=sk(b),l=Math.min(a.length,b.length);if(/^abd/.test(a)!==/^abd/.test(b)&&!ar)return 0;
+    const q=jw(a,b);if(x===y&&x.length>=3)return .95;if(x===y&&x.length===2&&q>=.8)return .9;return l>=5&&q>=.92?q:0}
+  // very common first names say little on their own
+  const COM=new Set("muhamad ahmad hamad ali hasan husain abdlh ibrahim mustafa mahmud kalid umar amr said saad iusuf iusif sulaiman suliman salih jamal kamal nasir karim hamid hamd abdrahman abdaziz osman usman tarik samir fadi rami bilal hani uail ziad anas adil faisal majid nabil rasid salim salman uasim abu um khan kan jan sinj kumar".split(" ").map(x=>snd(x)));
+  const COMA=new Set("محمد احمد حمد علي حسن حسين عبدالله عبدله ابراهيم مصطفي محمود خالد عمر عمرو سعيد سعد يوسف سليمان صالح جمال كمال ناصر كريم حامد عبدرحمن عبدعزيز عثمان طارق سمير فادي رامي بلال هاني زياد عادل فيصل ماجد نبيل راشد سالم سلمان ابو خان".split(" "));
+  const wt=(w,ar)=>(ar?COMA:COM).has(w)||w.length<3?.4:1;
+  function cmp(T,N,ar){
+    const used=[];let P=0,k=0,rare=0;for(const a of T){let bi=-1,bs=0;N.forEach((b,i)=>{if(used[i])return;const s=same(a,b,ar);if(s>bs){bs=s;bi=i}});if(bi>=0){used[bi]=1;k++;const w=Math.min(wt(a,ar),wt(N[bi],ar));P+=w*bs;if(w===1)rare++}}
+    const sum=L=>L.reduce((q,w)=>q+wt(w,ar),0),C=sum(T),M=sum(N);return {k,rare,pc:P/(C||1),pn:P/(M||1)}}
+  function hit(T,N,ar){
+    if(!T.length||!N.length)return 0;const r=cmp(T,N,ar);
+    const jt=T.join(""),jn=N.join("");if(jt.length>=6&&(jt===jn||jw(jt,jn)>=.96))return .97;   // same letters, spaced differently
+    if(T.length===1||N.length===1)return T.length===N.length&&r.k===1?r.pc:0;
+    if(r.k<2)return 0;const full=r.k===Math.min(T.length,N.length);
+    // a rare name and one more; or all of the shorter name; common names alone only when three agree or both names are complete
+    if(r.rare){if(r.pc>=.66||r.pn>=.75||(full&&Math.max(r.pc,r.pn)>=.6))return Math.max(r.pc,r.pn)*.5+Math.min(r.pc,r.pn)*.5}
+    else if(full&&(r.k>=3||T.length===N.length))return .5*(r.pc+r.pn);
+    // same first name and same family name, with other names in between
+    if(same(T[0],N[0],ar)&&same(T[T.length-1],N[N.length-1],ar))return -.5*(r.pc+r.pn);
+    return 0}
+  const year=s=>(String(s||"").match(/\b(19|20)\d\d\b/)||[""])[0],docN=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const prep=r=>{if(!r._t)Object.defineProperty(r,"_t",{value:r.n.map(n=>hasAr(n)?{ar:true,t:arab(n)}:{ar:false,t:latin(n)}).filter(x=>x.t.length)});return r};
+  // rows: {k:key, n:[names], d:[dates of birth], c:[nationality], i:[document numbers], e:1 for organisations}
+  function screen(who,rows){
+    const names=[who.name,...(who.aka||[])].filter(Boolean).map(n=>hasAr(n)?{ar:true,t:arab(n)}:{ar:false,t:latin(n)}),ids=(who.ids||[]).map(docN).filter(x=>x.length>=6),y=year(who.dob),out=[];
+    for(const r of rows){prep(r);let best=0,nm="",doc="";
+      if(ids.length&&r.i)for(const d of r.i)if(ids.some(x=>x===docN(d)||(x.replace(/\D/g,"").length>=6&&x.replace(/\D/g,"")===docN(d).replace(/\D/g,""))))doc=d;
+      r._t.forEach((x,j)=>{for(const q of names)if(q.ar===x.ar){let s=hit(q.t,x.t,x.ar);if(s<0){const yy=(r.d||[]).map(year).filter(Boolean);s=y&&yy.length&&!yy.some(v=>Math.abs(v-y)<=2)?0:-s}if(s>best){best=s;nm=r.n.filter(n=>(hasAr(n)?arab(n):latin(n)).length)[j]}}});
+      if(!best&&!doc)continue;const ys=(r.d||[]).map(year).filter(Boolean);
+      out.push({k:r.k,n:r.n[0],by:doc?"doc":"name",as:nm||r.n[0],doc,score:doc?1:Math.round(best*100)/100,dob:(r.d||[]).join(", "),nat:(r.c||[]).join(", "),yd:y&&ys.length?(ys.some(v=>Math.abs(v-y)<=1)?"same":"diff"):""})}
+    return out.sort((a,b)=>b.score-a.score)}
+  // UAE Local Terrorist List PDF: items = text pieces with positions, pages = [{w,items:[{s,x,y,w}]}]
+  function uaeRows(pages){
+    const rows=[],bad=[];let last={};
+    for(const pg of pages){const f=1190.52/pg.w,it=pg.items.map(i=>({s:i.s.trim(),x:i.x*f,y:i.y*f,c:(i.x+i.w/2)*f})).filter(i=>i.s),nums=it.filter(i=>i.x>1140&&/^\d{1,4}$/.test(i.s)).sort((a,b)=>a.y-b.y);
+      nums.forEach((n,j)=>{const lo=j?(nums[j-1].y+n.y)/2:n.y-12,hi=j<nums.length-1?(nums[j+1].y+n.y)/2:n.y+40,R=it.filter(i=>i!==n&&i.y>=lo&&i.y<hi),J=R.map(i=>i.s).join(" ");
+        const kind=/شخص/.test(J)?"p":/تنظيم/.test(R.filter(i=>i.c>1070).map(i=>i.s).join(" "))?"o":"e",off=/رفع\s*ا/.test(J),sec=(off?"x":"")+kind,no=+n.s;
+        if(no!==(last[sec]||0)+1)bad.push(`${sec}${no}`);last[sec]=no;
+        const txt=(L,ltr)=>{const ln=[];for(const i of L.sort((a,b)=>a.y-b.y)){const q=ln.find(z=>Math.abs(z.y-i.y)<3);q?q.L.push(i):ln.push({y:i.y,L:[i]})}return ln.map(q=>q.L.sort((a,b)=>ltr?a.x-b.x:b.x-a.x).map(i=>i.s).join(" ")).join(" ").replace(/\s+/g," ").replace(/(^| )- /g,"$1").trim()};
+        const LA=i=>/[A-Za-z]/.test(i.s)&&!/\d{4}/.test(i.s)||/^[&.,()'’+-]$/.test(i.s),AR1=i=>hasAr(i.s),nm=[];
+        const lat=txt(R.filter(i=>i.c>690&&i.c<(kind==="p"?860:945)&&(LA(i)||/^\d{1,3}$/.test(i.s))),true),fam=kind==="p"?txt(R.filter(i=>i.c>945&&i.c<1020&&LA(i)),true):"";
+        const ar=kind==="p"?[txt(R.filter(i=>i.c>855&&i.c<945&&AR1(i)))]:kind==="o"?[txt(R.filter(i=>i.c>280&&i.c<600&&AR1(i)))]:[txt(R.filter(i=>i.c>930&&i.c<1085&&AR1(i)&&!/إرهابي/.test(i.s))),txt(R.filter(i=>i.c>540&&i.c<735&&AR1(i)))];
+        for(const p of lat.split(/\s\+\s|\s-\s/))if(/[A-Za-z]{2}/.test(p))nm.push(p.replace(/^[\s,-]+|[\s,-]+$/g,""));if(!nm.length&&/[A-Za-z]{2}/.test(fam))nm.push(fam);
+        for(const a of ar)for(const p of a.split(/\s[+،]\s|،/))if(p.replace(/[^\u0621-\u064a]/g,"").length>2)nm.push(p.trim());
+        if(!nm.length){bad.push(`${sec}${no}?`);return}if(off)return;
+        rows.push({k:`uae:${kind}${no}`,n:nm,d:kind==="p"?[txt(R.filter(i=>i.c>635&&i.c<690&&/\d/.test(i.s)),true)].filter(Boolean).map(v=>/[\/]/.test(v)?v:(v.match(/(19|20)\d\d/)||[v])[0]):[],c:kind==="p"?[txt(R.filter(i=>i.c>1065&&i.c<1112&&AR1(i)))].filter(Boolean):[],i:R.filter(i=>i.c>280&&i.c<345).flatMap(i=>i.s.match(/[A-Z]{0,3}\d{5,}[A-Z]{0,3}/g)||[]),...(kind==="p"?{}:{e:1})})})}
+    return {rows,bad,count:last}}
+  return {screen,uaeRows,latin,arab,hasAr,docN}})();
+if(typeof module!=="undefined")module.exports=SCR;
+
+// ================= sanctions screening page (Clients) =================
+const SCR_DIR="Clients/Sanctions screening",SCR_FILE=SCR_DIR+"/Nova_Sanctions_Lists.json",SCR_DAYS=7;
+const SCR_L={uae:["UAE Local Terrorist List","قائمة الإرهاب المحلية (الإمارات)","https://www.uaeiec.gov.ae/en-us/un-page"],un:["UN Security Council Consolidated List","قائمة الأمم المتحدة الموحدة","https://scsanctions.un.org/resources/xml/en/consolidated.xml"]};
+let SCR_DB=null,SCR_BUSY=false,SCR_ONLY="";
+const scrM=()=>(DB.settings&&DB.settings.scr)||{},scrReady=()=>!!(scrM().uae&&scrM().un),scrCan=()=>!!(ACCESS.dealsEdit&&can("kc")&&can("de"));
+const scrAge=k=>{const m=scrM()[k];return m?daysSince(String(m.up).slice(0,10)):null};
+// none: never screened here · old: lists or the client's name, birth date or IDs changed since · review: waiting for a decision · clear · match
+const scrSig=c=>[normName(c.name),c.dob||"",SCR.docN(c.passport),SCR.docN(c.eid)].join("|");
+function scrState(c){const s=c.scr;if(!s)return "none";const h=s.hits||[];if(h.some(x=>x.dec==="same"))return "match";if(h.some(x=>!x.dec))return "review";
+  if(s.sig!==scrSig(c)||!scrReady()||s.uae!==scrM().uae.id||s.un!==scrM().un.id)return "old";return "clear"}
+const SCR_ST={none:["Not screened","ما انفحص","kp-warn"],old:["Screen again","بدو فحص من جديد","kp-warn"],review:["Needs your decision","بدو قرارك","kp-warn"],clear:["Clear","سليم","kp-ok"],match:["MATCH","تطابق","rk rk-high"]};
+const scrPill=c=>{const x=SCR_ST[scrState(c)];return `<span class="kp ${x[2]}">${KL(x[0],x[1])}</span>`};
+async function scrLoad(){if(SCR_DB)return SCR_DB;const j=await readJSON(ROOT,SCR_FILE);if(!j)return {};if(j.uae&&j.un)SCR_DB=j;return j}
+// ---- reading the two official files ----
+let PJS_P=null;
+function pdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);return PJS_P||(PJS_P=new Promise((res,rej)=>{const s=document.createElement("script");s.src="pdf.min.js";s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc="pdf.worker.min.js";res(pdfjsLib)};s.onerror=()=>{PJS_P=null;rej(new Error(KL("The PDF reader (pdf.min.js) is not on the site yet.","قارئ الـ PDF (ملف pdf.min.js) لسا مو مرفوع على الموقع.")))};document.head.appendChild(s)}))}
+async function scrReadUae(file){
+  const L=await pdfJs(),d=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,verbosity:0}).promise,pages=[];
+  for(let p=1;p<=d.numPages;p++){const g=await d.getPage(p),v=g.getViewport({scale:1}),c=await g.getTextContent();pages.push({w:v.width,items:c.items.filter(i=>i.str.trim()).map(i=>{const m=L.Util.transform(v.transform,i.transform);return {s:i.str,x:m[4],y:m[5],w:i.width}})})}
+  const all=pages.map(p=>p.items.map(i=>i.s).join(" ")).join(" "),r=SCR.uaeRows(pages);
+  if(!/إرهابي/.test(all)||r.rows.length<20)throw new Error(KL("This PDF is not the UAE Local Terrorist List (no table of names in it).","هالملف مو قائمة الإمارات: ما فيه جدول أسماء."));
+  if(r.bad.length)throw new Error(KL("Some rows of the list could not be read safely: ","في أسطر ما انقرت مزبوط: ")+r.bad.slice(0,6).join(", ")+KL(". Send this file to Claude to fix it; the old list stays in use.",". ابعت هالملف لـ Claude ليصلحها، والقائمة القديمة بتضل شغالة."));
+  let date="";try{const q=String(((await d.getMetadata()).info||{}).ModDate||"").match(/^D:(\d{4})(\d\d)(\d\d)/);if(q)date=`${q[1]}-${q[2]}-${q[3]}`}catch(e){}
+  return {date,rows:r.rows}}
+async function scrReadUn(file){
+  const x=new DOMParser().parseFromString(await file.text(),"text/xml"),root=x.documentElement;if(x.querySelector("parsererror")||root.tagName!=="CONSOLIDATED_LIST")throw new Error(KL("This file is not the UN Consolidated List.","هالملف مو قائمة الأمم المتحدة."));
+  const T=(e,k)=>[...e.children].filter(c=>c.tagName===k).map(c=>c.textContent.trim()).filter(Boolean),C=(e,k)=>[...e.children].filter(c=>c.tagName===k),rows=[];
+  for(const [tag,al,ent] of [["INDIVIDUAL","INDIVIDUAL_ALIAS",0],["ENTITY","ENTITY_ALIAS",1]])for(const e of root.getElementsByTagName(tag)){
+    const n=[["FIRST_NAME","SECOND_NAME","THIRD_NAME","FOURTH_NAME"].flatMap(k=>T(e,k)).join(" "),...C(e,al).flatMap(a=>T(a,"ALIAS_NAME")).flatMap(a=>a.split(";")).map(a=>a.trim()),...T(e,"NAME_ORIGINAL_SCRIPT")].filter(Boolean),ref=T(e,"REFERENCE_NUMBER")[0];
+    if(!n.length||!ref)continue;rows.push({k:"un:"+ref,n,d:C(e,"INDIVIDUAL_DATE_OF_BIRTH").flatMap(b=>["DATE","YEAR","FROM_YEAR","TO_YEAR"].flatMap(k=>T(b,k))),c:C(e,"NATIONALITY").flatMap(b=>T(b,"VALUE")),i:C(e,"INDIVIDUAL_DOCUMENT").flatMap(b=>T(b,"NUMBER")),...(ent?{e:1}:{})})}
+  if(rows.length<300)throw new Error(KL("The UN file looks incomplete. Download it again.","ملف الأمم المتحدة ناقص. نزّلو من جديد."));
+  return {date:String(root.getAttribute("dateGenerated")||"").slice(0,10),rows}}
+async function scrUpload(inp){
+  const fs=[...(inp.files||[])];inp.value="";if(!fs.length||!scrCan()||SCR_BUSY)return;SCR_BUSY=true;let done=0;
+  try{toast(KL("Reading the lists…","عم يقرا القوائم…"),60000);const j=Object.assign({},await scrLoad());
+    for(const f of fs){const h=await f.slice(0,400).text(),k=h.startsWith("%PDF")?"uae":/<\?xml|CONSOLIDATED_LIST/.test(h)?"un":"";
+      if(!k)throw new Error(KL(`${f.name}: choose the UAE list (PDF) or the UN list (XML).`,`${f.name}: اختار قائمة الإمارات (PDF) أو الأمم المتحدة (XML).`));
+      const r=k==="uae"?await scrReadUae(f):await scrReadUn(f),old=scrM()[k];
+      if(old&&r.date&&old.date&&r.date<old.date&&!confirm(KL(`This ${SCR_L[k][0]} (${dmyS(r.date)}) is older than the one in the program (${dmyS(old.date)}). Use it anyway?`,`هالقائمة (${dmyS(r.date)}) أقدم من الموجودة بالبرنامج (${dmyS(old.date)}). بدك تستعملها؟`)))continue;
+      if(old&&r.rows.length<old.n*.8&&!confirm(KL(`This list has ${r.rows.length} names, the one in the program has ${old.n}. Use it anyway?`,`هالقائمة فيها ${r.rows.length} اسم، والموجودة ${old.n}. بدك تستعملها؟`)))continue;
+      let hs=5381;for(const q of r.rows)for(const ch of q.k+q.n.join())hs=(hs*33^ch.charCodeAt(0))>>>0;
+      const id=`${r.date}-${r.rows.length}-${hs.toString(36)}`;j[k]={id,date:r.date,rows:r.rows};
+      await writeFile(ROOT,`${SCR_DIR}/${k==="uae"?"UAE Local Terrorist List":"UN Consolidated List"} ${r.date||isoToday()}.${k==="uae"?"pdf":"xml"}`,f);
+      (DB.settings.scr=DB.settings.scr||{})[k]={id,date:r.date,n:r.rows.length,up:new Date().toISOString(),by:ME.email};done++}
+    if(done){await writeFile(ROOT,SCR_FILE,JSON.stringify(j));SCR_DB=j.uae&&j.un?j:null;await persist({act:"client",label:KL("Sanctions lists updated","تحديث قوائم العقوبات")});$("#toast").classList.remove("show");
+      SCR_BUSY=false;if(scrReady()&&CLIENTS().length)await scrRun(CLIENTS(),true);else{renderClients();toast(KL("List saved. Now add the other list.","انحفظت القائمة. هلق ضيف القائمة التانية."),7000)}}
+    else $("#toast").classList.remove("show");
+  }catch(e){toast(e.auth?t("cExpired"):String(e.message||e),12000);if(e.auth)needAuth()}finally{SCR_BUSY=false;renderClients()}}
+// ---- screening ----
+const scrLists=()=>`UAE Local Terrorist List (${dmyS(scrM().uae.date)}) & UN Consolidated List (${dmyS(scrM().un.date)})`;
+function scrOne(c,db){
+  const old=new Map(((c.scr&&c.scr.hits)||[]).map(h=>[h.k,h])),same=c.scr&&c.scr.sig===scrSig(c);
+  const hits=SCR.screen({name:c.name,dob:c.dob,ids:[c.passport,c.eid]},[...db.uae.rows,...db.un.rows]).map(h=>{const o=old.get(h.k);return o&&o.dec&&(same||o.dec==="same")&&o.n===h.n?{...h,dec:o.dec,why:o.why,decBy:o.decBy,decAt:o.decAt}:h});
+  c.scr={at:new Date().toISOString(),by:ME.email,uae:db.uae.id,un:db.un.id,ud:db.uae.date,nd:db.un.date,sig:scrSig(c),name:c.name,hits};scrFinish(c)}
+// while a similar name waits for a decision, the record is not marked as screened
+function scrFinish(c){const h=c.scr.hits;
+  if(h.some(x=>!x.dec)&&!h.some(x=>x.dec==="same")){c.screenDate="";c.screenResult="Similar name found - waiting for a decision";return}
+  c.screenDate=isoOf(new Date(c.scr.at));
+  const L=`UAE Local Terrorist List (${dmyS(c.scr.ud)}) & UN Consolidated List (${dmyS(c.scr.nd)})`,m=h.filter(x=>x.dec==="same");
+  if(m.length){c.screenResult=`CONFIRMED MATCH - ${m.map(x=>x.n+" ["+scrRef(x)+"]").join(", ")} - ${L}`;c.risk="high"}
+  else c.screenResult=h.length?`Similar name(s) reviewed - different person - ${L}`:`No match - ${L}`}
+const scrRef=h=>h.k.split(":")[1].replace(/^[poe](?=\d)/,"");
+const isoOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+async function scrRun(list,all){
+  if(!scrCan()||SCR_BUSY)return false;if(!scrReady()){toast(KL("Add the two sanctions lists first (Clients → Sanctions screening).","ضيف القائمتين أول (Clients ← فحص العقوبات)."),8000);return false}
+  SCR_BUSY=true;try{const db=await scrLoad();if(!db.uae||!db.un)throw new Error(KL("The lists could not be opened from Drive. Try again.","ما فتحت القوائم من Drive. جرّب مرة تانية."));
+    if(db.uae.id!==scrM().uae.id||db.un.id!==scrM().un.id){SCR_DB=null;throw new Error(KL("The lists were just updated on another device. Try again.","القوائم تحدّثت من جهاز تاني. جرّب مرة تانية."))}
+    let i=0;for(const c of list){if(!c.name)continue;scrOne(c,db);if(++i%15===0){toast(KL(`Screening ${i} of ${list.length}…`,`عم يفحص ${i} من ${list.length}…`),60000);await new Promise(r=>setTimeout(r,0))}}
+    await persist({act:"client",label:all?KL(`Sanctions screening: ${list.length} clients`,`فحص العقوبات: ${list.length} زبون`):KL("Sanctions screening: ","فحص العقوبات: ")+list[0].name});
+    const rv=list.filter(c=>scrState(c)==="review").length;if(all)toast(rv?KL(`Done. ${rv} client(s) need your decision.`,`خلص الفحص. ${rv} زبون بدهن قرارك.`):KL("Done. No matches.","خلص الفحص. ما في تطابق."),7000);
+    return true}catch(e){toast(e.auth?t("cExpired"):String(e.message||e),9000);if(e.auth)needAuth();return false}finally{SCR_BUSY=false;if($("#clBox"))renderClients()}}
+async function scrDecide(cid,i,dec){const c=clById(cid),h=c&&c.scr&&c.scr.hits[i];if(!h||!scrCan())return;let why="";
+  if(dec==="other"){why=(prompt(KL("Why is this a different person? (for example: different date of birth, nationality or passport)","ليش هاد شخص تاني؟ (مثلاً: تاريخ ميلاد أو جنسية أو باسبور مختلف)"))||"").trim();if(why.length<3){toast(KL("Write the reason: it is kept as your evidence.","اكتب السبب، لأنو بينحفظ كدليل."),6000);return}}
+  if(dec==="same"&&!confirm(KL(`Confirm that ${c.name} is the listed person ${h.n}?`,`أكيد ${c.name} هوي نفسو ${h.n} يلي بالقائمة؟`)))return;
+  Object.assign(h,{dec,why,decBy:ME.email,decAt:new Date().toISOString()});if(!dec){delete h.dec;delete h.why}
+  scrFinish(c);await persist({act:"client",label:`${c.name} — ${dec==="same"?"MATCH":dec==="other"?KL("different person","شخص تاني"):KL("decision removed","انلغى القرار")}`});renderClients();if(CL_ID===c.id&&$("#clModal").classList.contains("show"))scrFormFill(c);
+  if(dec!=="same"&&scrState(c)==="clear")toast(KL("Saved. The screening is complete.","انحفظ. اكتمل الفحص."),5000)}
+// ---- page ----
+function scrHitHtml(c,h,i){const L=h.k.startsWith("uae")?KL("UAE list","قائمة الإمارات"):KL("UN list","قائمة الأمم المتحدة"),row=(l,a,b,bad)=>`<tr class="${bad||""}"><th>${l}</th><td dir="auto">${esc(a||"—")}</td><td dir="auto">${esc(b||"—")}</td></tr>`;
+  return `<div class="scr-h ${h.dec||"wait"}"><div class="row"><b>${L} · <span class="num">${esc(scrRef(h))}</span></b><span class="spacer"></span><span class="muted num">${h.by==="doc"?KL("Same document number","نفس رقم الوثيقة"):Math.round(h.score*100)+"%"}</span></div>
+   <table><tr><td></td><th>${KL("Client","الزبون")}</th><th>${KL("On the list","بالقائمة")}</th></tr>${row(KL("Name","الاسم"),c.name,h.n+(h.as&&h.as!==h.n?` (${h.as})`:""))}${row(KL("Birth","الميلاد"),dmyS(c.dob),h.dob,h.yd==="same"?"bad":h.yd==="diff"?"ok":"")}${row(KL("Nationality","الجنسية"),c.nat,h.nat)}${h.doc?row(KL("Document","الوثيقة"),[c.passport,c.eid].filter(Boolean).join(" / "),h.doc,"bad"):""}</table>
+   ${h.dec?`<p>${h.dec==="same"?`<b class="scr-red">${KL("Same person","نفس الشخص")}</b>`:`<b>${KL("Different person","شخص تاني")}</b>: ${esc(h.why)}`} <span class="muted">· ${esc(h.decBy)} · <span class="num">${dmyS(String(h.decAt).slice(0,10))}</span></span>${scrCan()?` <a href="#" onclick="scrDecide('${c.id}',${i},'');return false">${KL("Change","تغيير")}</a>`:""}</p>`
+     :scrCan()?`<div class="row"><button type="button" class="btn sm primary" onclick="scrDecide('${c.id}',${i},'other')">${KL("Different person","شخص تاني")}</button><button type="button" class="btn sm danger" onclick="scrDecide('${c.id}',${i},'same')">${KL("Same person","نفس الشخص")}</button></div>`:""}</div>`}
+const scrStop=()=>`<div class="scr-stop"><b>${KL("Stop the deal and tell the compliance officer now.","وقّف الديل وخبّر مسؤول الـ Compliance هلق.")}</b><br>${KL("Do not take or return any money, and do not tell the client. Freezing is due within 24 hours, and the report (CNMR) on goAML within 5 business days.","لا تستلم ولا ترجّع أي مصاري، ولا تخبّر الزبون. التجميد خلال 24 ساعة، والتبليغ (CNMR) على goAML خلال 5 أيام عمل.")}</div>`;
+function scrHtml(){
+  const M=scrM(),cs=[...CLIENTS()].sort((a,b)=>a.name.localeCompare(b.name)),by=s=>cs.filter(c=>s.includes(scrState(c))),rv=by(["review"]),mt=by(["match"]),un=by(["none","old"]);
+  const card=k=>{const m=M[k],a=scrAge(k);return `<div class="scr-l"><div><b>${KL(SCR_L[k][0],SCR_L[k][1])}</b>${m?`<span class="muted">${KL("List date","تاريخ القائمة")}: <b class="num">${dmyS(m.date)}</b> · <span class="num">${m.n}</span> ${KL("names","اسم")}<br>${KL("Added","انضافت")}: <span class="num">${dmyS(String(m.up).slice(0,10))}</span></span>`:`<span class="muted">${KL("Not added yet","لسا ما انضافت")}</span>`}</div><div class="scr-la">${m?`<span class="kp ${a>SCR_DAYS?"kp-warn":"kp-ok"}">${a>SCR_DAYS?KL(`${a} days old: check for a newer one`,`صرلها ${a} يوم: شوف إذا في أحدث`):KL("Up to date","محدّثة")}</span>`:""}<a href="${SCR_L[k][2]}" target="_blank" rel="noopener">${KL("Official download","التحميل الرسمي")} ↗</a></div></div>`};
+  const show=SCR_ONLY?by(SCR_ONLY.split(",")):cs,K=(l,v,f,cls)=>`<button type="button" class="kpi ${cls} ${SCR_ONLY===f?"on":""}" onclick="SCR_ONLY=SCR_ONLY==='${f}'?'':'${f}';renderClients()"><div class="l">${l}</div><div class="v num">${v}</div></button>`;
+  return `<div class="card scr">${card("uae")}${card("un")}${scrCan()?`<div class="row"><label class="btn" style="cursor:pointer">⬆ ${KL("Add or update the lists","إضافة أو تحديث القوائم")}<input type="file" id="scrFiles" multiple accept=".pdf,.xml,application/pdf,text/xml,application/xml" hidden onchange="scrUpload(this)"></label>${scrReady()?`<button class="btn primary" id="scrAll" onclick="scrRun(CLIENTS(),true)">🔎 ${KL(`Screen all (${cs.length})`,`افحص الكل (${cs.length})`)}</button><button class="btn" id="scrRep" onclick="scrReport()">📄 ${KL("Report","تقرير")}</button>`:""}</div>`:""}</div>
+   ${mt.length?scrStop():""}
+   <div class="kpis scr-k">${K(KL("Clear","سليم"),by(["clear"]).length,"clear","gr")}${K(KL("Need your decision","بدهن قرارك"),rv.length,"review","o")}${K(KL("Not screened","ما انفحصوا"),un.length,"none,old","g")}${K(KL("Matches","تطابق"),mt.length,"match","r")}</div>
+   ${[...mt,...rv].map(c=>`<div class="card scr"><div class="row"><b class="scr-n" onclick="openClient('${c.id}')">${esc(c.name)}</b><span class="spacer"></span>${scrPill(c)}</div>${c.scr.hits.map((h,i)=>scrHitHtml(c,h,i)).join("")}</div>`).join("")}
+   <div class="h-list">${show.map(c=>`<div class="drow" onclick="openClient('${c.id}')"><div class="dmain"><b>${esc(c.name)}</b><span class="muted">${c.scr?`${KL("Screened","انفحص")} <span class="num">${dmyS(isoOf(new Date(c.scr.at)))}</span>`:c.screenDate?`${KL("Entered by hand","مدخل باليد")} <span class="num">${dmyS(c.screenDate)}</span>`:""}</span></div><div class="dside">${scrPill(c)}</div></div>`).join("")||`<p class="muted">${KL("No clients.","ما في زبائن.")}</p>`}</div>
+   <p class="muted">${KL("The program compares names; it does not decide. Any similar name must be checked by a person, and the final word is the compliance officer's.","البرنامج بيقارن الأسماء وما بيقرر. أي اسم مشابه لازم يراجعو شخص، والقرار النهائي لمسؤول الـ Compliance.")}</p>`}
+{const _rc2=renderClients;renderClients=function(){const seg=$("#clSeg_kyc");if(seg&&!$("#clSeg_scr")){const b=document.createElement("button");b.id="clSeg_scr";b.onclick=()=>setCl("scr");b.innerHTML="<span></span>";seg.after(b)}
+  const b=$("#clSeg_scr");if(b){b.firstChild.textContent=KL("Sanctions screening","فحص العقوبات");b.classList.toggle("on",CL_MODE==="scr")}
+  document.body.classList.toggle("cl-scr",CL_MODE==="scr");_rc2();if(CL_MODE==="scr"&&can("kc")&&$("#clBox")){const y=$("#view-clients").classList.contains("active");if(y||!$("#clBox").innerHTML)$("#clBox").innerHTML=scrHtml()}}}
+// ---- client form ----
+function scrFormFill(c){const b=$("#scrBox");if(!b)return;CF("screenDate").value=c.screenDate||"";CF("screenResult").value=c.screenResult||"";CF("risk").value=c.risk||CF("risk").value;
+  b.innerHTML=`<div class="row"><b>🔎 ${KL("Sanctions lists","قوائم العقوبات")}</b>${scrPill(c)}<span class="spacer"></span>${scrCan()?`<button type="button" class="btn sm primary" id="scrNow" onclick="scrClient()">${KL("Screen now","افحص هلق")}</button>`:""}</div>${scrState(c)==="match"?scrStop():""}${c.scr?c.scr.hits.map((h,i)=>scrHitHtml(c,h,i)).join(""):""}${c.scr&&["clear","match"].includes(scrState(c))?`<button type="button" class="btn sm" onclick="scrCert()">📄 ${KL("Save the evidence PDF in the client's files","احفظ إثبات الفحص PDF بملفات الزبون")}</button>`:""}`}
+{const _oc=openClient;openClient=function(id){_oc(id);const c=id?clById(id):null,at=CF("screenDate");if(!at)return;const d=document.createElement("div");d.className="full co-box";d.id="scrBox";at.closest("label").before(d);
+  if(c)scrFormFill(c);else d.innerHTML=`<p class="muted" style="margin:0">${KL("Save the client first, then screen.","احفظ الزبون أول، بعدين افحصو.")}</p>`}}
+async function scrClient(){if(SCR_BUSY)return;const c=saveClient(false);if(!c)return;const b=$("#scrNow");if(b)b.disabled=true;const ok=await scrRun([c]);scrFormFill(c);if(!ok)return;
+  const s=scrState(c);if(s==="clear"){toast(KL("No match. Saving the evidence…","ما في تطابق. عم يحفظ الإثبات…"),20000);await scrCert(true)}else toast(KL("A similar name was found. Compare the two and decide.","طلع اسم مشابه. قارن بين الاتنين وقرّر."),8000)}
+// ---- evidence PDFs ----
+async function scrPdf(list){
+  const L=await loadPdfLib(),pdf=await L.PDFDocument.create(),H=await pdf.embedFont(L.StandardFonts.Helvetica),B=await pdf.embedFont(L.StandardFonts.HelveticaBold),logo=await pdf.embedPng(b64bytes(FORM_LOGO.split(",")[1])),W=595.28,HH=841.89,X=42,G=L.rgb(.043,.29,.216),K=L.rgb(.12,.16,.2),M=L.rgb(.42,.47,.52);let pg,y;
+  const top=()=>{pg=pdf.addPage([W,HH]);const w=150,h=w*logo.height/logo.width;pg.drawImage(logo,{x:X,y:HH-34-h,width:w,height:h});pg.drawText("Sanctions Screening Record",{x:W-X-B.widthOfTextAtSize("Sanctions Screening Record",14),y:HH-62,size:14,font:B,color:G});y=HH-46-h;pg.drawLine({start:{x:X,y},end:{x:W-X,y},thickness:1.2,color:G});y-=22};
+  // Arabic and other scripts are drawn as a picture of the text
+  const txt=async(s,x,sz,f=H,col=K,max=W-X-x)=>{s=String(s||"");try{f.encodeText(s)}catch(e){const c=document.createElement("canvas"),g=c.getContext("2d"),z=4;g.font=`${f===B?700:400} ${sz*z}px Cairo,Arial`;const w=Math.min(g.measureText(s).width,max*z);c.width=w+4;c.height=sz*z*1.7;g.font=`${f===B?700:400} ${sz*z}px Cairo,Arial`;g.fillStyle="#1E2833";g.textBaseline="alphabetic";g.direction=SCR.hasAr(s)?"rtl":"ltr";g.textAlign="left";g.fillText(s,0,sz*z*1.15,w);const im=await pdf.embedPng(c.toDataURL("image/png"));pg.drawImage(im,{x,y:y-sz*.55,width:c.width/z,height:c.height/z});return 1}
+    const ws=s.split(/\s+/),ln=[];let q="";for(const w of ws){const n=q?q+" "+w:w;if(f.widthOfTextAtSize(n,sz)>max&&q){ln.push(q);q=w}else q=n}ln.push(q);ln.forEach((l,i)=>pg.drawText(l,{x,y:y-i*(sz+3),size:sz,font:f,color:col}));return ln.length};
+  const need=h=>{if(y-h<60)top()};top();const m=scrM();
+  for(const [a,b] of [["Lists checked",`UAE Local Terrorist List, file dated ${dmyS(m.uae.date)} (${m.uae.n} names)`],["",`UN Security Council Consolidated List, dated ${dmyS(m.un.date)} (${m.un.n} names)`],["Prepared by",`${ME.name||""} (${ME.email})`],["Prepared on",new Date().toLocaleString("en-GB")]]){if(a)await txt(a,X,9.5,B,G);y-=((await txt(b,X+95,9.5))-1)*12.5;y-=15}
+  y-=6;
+  for(const c of list){const h=c.scr?c.scr.hits:[],s=scrState(c);need(74+h.length*40);pg.drawLine({start:{x:X,y:y+13},end:{x:W-X,y:y+13},thickness:.5,color:L.rgb(.85,.88,.87)});
+    await txt(c.name,X,11,B,K,300);const r={clear:h.length?"CLEAR - reviewed":"NO MATCH",review:"DECISION PENDING",match:"MATCH",none:"NOT SCREENED",old:"SCREEN AGAIN"}[s],rc=s==="clear"?G:L.rgb(.72,.15,.12);pg.drawText(r,{x:W-X-B.widthOfTextAtSize(r,10),y,size:10,font:B,color:rc});y-=14;
+    y-=((await txt([c.dob?"Date of birth "+dmyS(c.dob):"",c.passport?"Passport "+c.passport:"",c.scr?"Screened "+new Date(c.scr.at).toLocaleString("en-GB")+" by "+c.scr.by:""].filter(Boolean).join("   |   "),X,8.5,H,M))-1)*11.5;if(c.nat){y-=12;await txt("Nationality "+c.nat,X,8.5,H,M)}y-=13;
+    for(const x of h){need(36);y-=((await txt(`Similar name: ${x.k.startsWith("uae")?"UAE":"UN"} ${scrRef(x)}  ${SCR.hasAr(x.n)?"":x.n}${x.dob?"  (born "+(SCR.hasAr(x.dob)?x.dob.replace(/[^\d ]/g,""):x.dob)+")":""}`,X+12,9))-1)*12;y-=12;
+      const d=x.dec==="other"?`Decision: different person. Reason: ${x.why}  (${x.decBy}, ${dmyS(String(x.decAt).slice(0,10))})`:x.dec==="same"?`Decision: SAME PERSON  (${x.decBy}, ${dmyS(String(x.decAt).slice(0,10))})`:"Decision: pending";y-=((await txt(d,X+12,9,B))-1)*12;y-=15}y-=8}
+  const ps=pdf.getPages();ps.forEach((p,i)=>{p.drawText("Names were compared in English and Arabic spelling, including aliases, dates of birth and document numbers where the lists give them.",{x:X,y:36,size:7.5,font:H,color:M});p.drawText(`${DB.settings.company}   |   Page ${i+1} of ${ps.length}`,{x:X,y:25,size:7.5,font:H,color:M})});
+  pdf.setTitle("Sanctions Screening Record");return new Blob([await pdf.save()],{type:"application/pdf"})}
+async function scrCert(quiet){const c=CL_ID?clById(CL_ID):null;if(!c||!c.scr)return;try{if(!quiet)toast(KL("Saving…","عم يحفظ…"),20000);const b=await scrPdf([c]);await putClFiles(c,[new File([b],`Sanctions screening ${isoToday()}.pdf`,{type:"application/pdf"})]);await persist({act:"client",label:c.name});renderClFiles();toast(quiet?KL("No match. The evidence is saved in the client's files.","ما في تطابق. انحفظ الإثبات بملفات الزبون."):t("saved"),6000)}catch(e){toast(e.auth?t("cExpired"):String(e.message||e),9000);if(e.auth)needAuth()}}
+async function scrReport(){const L=[...CLIENTS()].sort((a,b)=>a.name.localeCompare(b.name));if(!L.length)return;const b=$("#scrRep");if(b)b.disabled=true;toast(KL("Preparing the report…","عم يجهّز التقرير…"),60000);
+  try{const f=await scrPdf(L),name=`Sanctions_Screening_${isoToday()}.pdf`;if(scrCan())await writeFile(ROOT,`${SCR_DIR}/${name}`,f);$("#toast").classList.remove("show");if(PHONE){PDF_OUT={name,blob:f};pdfReady()}else{downloadBlob(f,name);toast(KL("Saved in Downloads: ","انحفظ بالتنزيلات: ")+name,6000)}}catch(e){toast(e.auth?t("cExpired"):String(e.message||e),9000);if(e.auth)needAuth()}finally{const q=$("#scrRep");if(q)q.disabled=false}}
+// ---- bell ----
+{const _bi=bellItems;bellItems=function(){const o=_bi();if(!ACCESS.deals||!can("kc")||!CLIENTS().length||!scrReady())return o;const go=()=>{showView("clients");setCl("scr")},cs=CLIENTS(),a=[];
+  const m=cs.filter(c=>scrState(c)==="match").length,r=cs.filter(c=>scrState(c)==="review").length,n=cs.filter(c=>["none","old"].includes(scrState(c))).length;
+  if(m)a.push({i:ic("warn"),txt:KL(`${m} client(s) match a sanctions list`,`${m} زبون إلن تطابق بقوائم العقوبات`),go});if(r)a.push({i:ic("warn"),txt:KL(`${r} client(s) need a sanctions decision`,`${r} زبون بدهن قرار بفحص العقوبات`),go});if(n)a.push({i:ic("search"),txt:KL(`${n} client(s) not screened yet`,`${n} زبون ما انفحصوا بقوائم العقوبات`),go});
+  for(const k of ["uae","un"])if(scrAge(k)>SCR_DAYS)a.push({i:ic("clock"),txt:KL(`${SCR_L[k][0]}: check for a newer list (${scrAge(k)} days)`,`${SCR_L[k][1]}: شوف إذا في أحدث (صرلها ${scrAge(k)} يوم)`),go});return [...a,...o]}}
 </script>
 <script>/* pdf-lib 1.17.1, MIT */!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
 /*! *****************************************************************************
