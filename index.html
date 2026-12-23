@@ -2332,7 +2332,7 @@ $("#formSearch").addEventListener("input",renderForms);
 $("#docInput").addEventListener("change",e=>{addDocs(DOC_ID,e.target.files,PICK_CAT);e.target.value=""});
 $("#docSearch").addEventListener("input",renderDocsView);$("#docFilter").addEventListener("change",renderDocsView);
 $("#lockPw").addEventListener("keydown",e=>{if(e.key==="Enter")tryUnlock()});
-["#fSearch","#fMonth","#fAgent","#fType","#fStatus","#fCollect","#fClient"].forEach(s=>$(s).addEventListener("input",renderDeals));
+["#fSearch","#fMonth","#fAgent","#fType","#fStatus","#fCollect","#fClient"].forEach(s=>$(s).addEventListener("input",()=>renderDeals()));
 document.querySelectorAll("#dealModal input,#dealModal select").forEach(el=>el.addEventListener("input",updCalc));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDeal();if(e.key==="Enter"&&e.ctrlKey&&$("#dealModal").classList.contains("show"))saveDeal()});
 $("#dealModal").addEventListener("mousedown",e=>{if(e.target.id==="dealModal")closeDeal()});
