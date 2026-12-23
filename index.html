@@ -2359,6 +2359,47 @@ function bootUI(){
   applyLang();
   showView(localGet("rem_view")||"dash");
 }
+// ================= running inside the Android app =================
+const NAPP=typeof NovaApp!=="undefined"&&typeof NovaApp.token==="function"?NovaApp:null;
+const APPLOGIN=!NAPP&&(new URLSearchParams(location.search).get("applogin")||"").match(/^[0-9a-f]{32}$/)?new URLSearchParams(location.search).get("applogin"):"";
+const N_CB={};let N_ID=0,N_JOB=null;
+window.__nova=(id,o)=>{if(id==="login"){if(N_CB.login)N_CB.login();return}const f=N_CB[id];delete N_CB[id];if(f)f(o)};
+const nToken=(email,interactive,choose,old)=>new Promise(res=>{const id="t"+(++N_ID);N_CB[id]=res;NAPP.token(id,email||"",!!interactive,!!choose,old||"")});
+const oldTok=()=>{if(TOK)return TOK;try{return (JSON.parse(localStorage.getItem("nova_last")||"null")||"")}catch(e){return ""}};
+function useTok(token,secs){TOK=token;TOK_EXP=Date.now()+((+secs||3600)-300)*1000;saveTok();try{localStorage.setItem("nova_last",JSON.stringify(token))}catch(e){}localSet("nova_scope_retry","")}
+// renew without showing anything; true when there is a valid sign-in afterwards
+function appFresh(force){if(!NAPP)return Promise.resolve(false);if(tokOK()&&!force)return Promise.resolve(true);if(N_JOB)return N_JOB;const em=localGet("nova_email");if(!em)return Promise.resolve(false);
+  return N_JOB=Promise.race([nToken(em,false,false,oldTok()),new Promise(r=>setTimeout(()=>r({error:"timeout"}),20000))]).then(o=>{if(o.token){useTok(o.token);return true}return false}).finally(()=>{N_JOB=null})}
+async function appToken(prompt){const em=localGet("nova_email");
+  if(prompt===""&&em&&await appFresh(true))return;
+  let o=await nToken(em,true,!em||prompt==="select_account",oldTok());
+  if(o.error&&o.error!=="canceled"&&o.error!=="network"&&em)o=await nToken("",true,true,"");
+  if(o.token){useTok(o.token);return}
+  if(o.error==="canceled")throw new Error(t("cPopupClosed"));if(o.error==="network")throw new Error(t("cOffline"));
+  const e=new Error((LANG==="ar"?"ما زبط الدخول بحساب الموبايل. جرّب الدخول عن طريق المتصفح.":"Signing in with the phone's account did not work. Try signing in through the browser.")+(o.message?` (${o.message})`:""));e.browser=true;throw e}
+function browserLoginBtn(box){if(!box||box.querySelector(".br-login"))return;const b=document.createElement("button");b.className="btn br-login";b.style.marginTop="12px";b.textContent=LANG==="ar"?"دخول عن طريق المتصفح":"Sign in through the browser";
+  b.onclick=()=>{const a=crypto.getRandomValues(new Uint8Array(16));NAPP.browserLogin([...a].map(x=>x.toString(16).padStart(2,"0")).join(""))};box.append(document.createElement("br"),b)}
+function takeAppLogin(){try{const o=JSON.parse(NAPP.takeLogin()||"null");if(o&&o.token){useTok(o.token,Math.max(600,Math.min(3600,+o.exp||3000)));return true}}catch(e){}return false}
+// files: to Downloads, to WhatsApp and other apps, or opened
+async function nSendFile(blob,name){const id=NAPP.begin(name);if(!id)throw new Error("file");const N=393216;for(let i=0;i<blob.size;i+=N){const b=new Uint8Array(await blob.slice(i,i+N).arrayBuffer());let s="";for(let k=0;k<b.length;k+=8192)s+=String.fromCharCode.apply(null,b.subarray(k,k+8192));if(!NAPP.append(id,btoa(s)))throw new Error("file")}return id}
+const nMime=(b,n)=>(b.type&&b.type!=="application/octet-stream"?b.type.split(";")[0]:mimeOf(n));
+async function nSave(blob,name){try{const r=NAPP.save(await nSendFile(blob,name),nMime(blob,name));toast(r==="ok"?(LANG==="ar"?"انحفظ بالتنزيلات، مجلد Nova Crystal":"Saved in Downloads, folder Nova Crystal"):(LANG==="ar"?"ما انحفظ الملف: ":"The file was not saved: ")+r,6000)}catch(e){toast(LANG==="ar"?"ما انحفظ الملف.":"The file was not saved.",6000)}}
+async function nOpen(blob,name){NAPP.send(await nSendFile(blob,name),nMime(blob,name),"","open")}
+if(NAPP){
+  downloadBlob=(b,n)=>nSave(b,n);
+  Object.defineProperty(navigator,"canShare",{configurable:true,value:d=>!!d});
+  Object.defineProperty(navigator,"share",{configurable:true,value:async d=>{const fs=[...(d.files||[])];if(!fs.length)return;const ids=[];for(const f of fs)ids.push(await nSendFile(f,f.name));NAPP.send(ids.join(","),fs.length>1?"*/*":nMime(fs[0],fs[0].name),d.text||"","share")}});
+  // Drive pages open in the Drive app or the browser; the code first opens an empty window, then points it at the page
+  window.open=u=>{const go=x=>{if(x&&x!=="about:blank")NAPP.open(new URL(String(x),location.href).href)};go(u);return {close(){},set location(x){go(x)},get location(){return {set href(x){go(x)}}}}};
+  // the phone's Back button closes what is open, then goes home, then leaves the app
+  window.novaBack=()=>{const top=[...document.querySelectorAll(".overlay.show")].pop();
+    if(top){const x=top.querySelector(".mh button[onclick],.ep-x,.ph-x");if(x)x.click();else top.classList.remove("show");return true}
+    if($("#gate").classList.contains("show")||!ME)return false;
+    const home=ACCESS.deals?"dash":"hr",cur=(document.querySelector(".view.active")||{}).id;if(cur!=="view-"+home){showView(home);return true}return false};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ME&&TOK_EXP-Date.now()<10*60*1000)appFresh(true).then(ok=>{if(ok&&!AUTH_BAR)pollSoon()})});
+  document.documentElement.classList.add("napp");
+}
+
 // ================= Google sign-in + Google Drive storage (cloud edition) =================
 const CLOUD={clientId:"1079765289163-64q1n22ll8utl77b6viq85en5tcolqrv.apps.googleusercontent.com",owner:"jon.aboasly@gmail.com",admins:["jon.aboasly@gmail.com","finance@nclrealestate.com"],rootName:"Nova Crystal Deals"};
 const FOLDER_MT="application/vnd.google-apps.folder",GAPI_BASE="https://www.googleapis.com/",HR_FILE="NovaCrystal_HR_Data.json",HR_KEYS=["employees","salaryCerts","warnings","ata","tenancy"];
@@ -2373,7 +2414,7 @@ function loadTok(){try{const o=JSON.parse(localStorage.getItem("nova_tok")||"nul
 function dropTok(){TOK=null;TOK_EXP=0;try{localStorage.removeItem("nova_tok")}catch(e){}}
 const tokOK=()=>TOK&&TOK_EXP>Date.now()+30000;
 async function gfetch(path,opt={}){
-  if(!tokOK())throw new AuthErr();
+  if(!tokOK()&&!(ME&&await appFresh()))throw new AuthErr();
   let r;try{r=await fetch(path.startsWith("http")?path:GAPI_BASE+path,{...opt,headers:{Authorization:"Bearer "+TOK,...(opt.headers||{})}})}
   catch(e){const x=new Error(t("cOffline"));x.offline=true;throw x}
   if(r.status===401){dropTok();throw new AuthErr()}
@@ -2446,11 +2487,12 @@ async function readMetaJSON(meta){try{return JSON.parse(await (await gfetch(`dri
 // ---- sign in ----
 function gisReady(){return new Promise(res=>{const chk=()=>window.google&&google.accounts&&google.accounts.oauth2?res():setTimeout(chk,120);chk()})}
 async function initTC(){
+  if(NAPP){TC=TC||{};return}
   await gisReady();if(TC)return;
   TC=google.accounts.oauth2.initTokenClient({client_id:CLOUD.clientId,scope:"openid email profile https://www.googleapis.com/auth/drive",
     callback:r=>TC_CB&&TC_CB(r),error_callback:e=>TC_ERR&&TC_ERR(e)});
 }
-function askToken(prompt){return new Promise((res,rej)=>{
+function askToken(prompt){if(NAPP)return appToken(prompt);return new Promise((res,rej)=>{
   TC_CB=r=>{if(r.error)return rej(new Error(r.error_description||r.error));
     if(!String(r.scope||"").includes("/auth/drive")){dropTok();localSet("nova_scope_retry","1");return rej(new Error(t("cNeedDrive")))}
     localSet("nova_scope_retry","");TOK=r.access_token;TOK_EXP=Date.now()+((+r.expires_in||3600)-120)*1000;saveTok();res()};
@@ -2459,22 +2501,28 @@ function askToken(prompt){return new Promise((res,rej)=>{
 async function cloudSignIn(){
   const w=$("#gateWarn");w.textContent="";
   if(!TC){w.textContent=t("cLoading");await initTC();w.textContent="";}
-  try{await askToken(localGet("nova_email")?"":"select_account");$("#gateGoogle").disabled=true;w.textContent=t("cOpening");await cloudStart()}
-  catch(e){w.textContent=e.auth?t("cSignAgain"):String(e.message||e)}
+  try{await askToken(localGet("nova_email")?"":"select_account");if(APPLOGIN){appReturn();return}$("#gateGoogle").disabled=true;w.textContent=t("cOpening");await cloudStart()}
+  catch(e){w.textContent=e.auth?t("cSignAgain"):String(e.message||e);if(e.browser)browserLoginBtn(w)}
   finally{$("#gateGoogle").disabled=false}
 }
 async function cloudSignOut(){
-  try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK,()=>{})}catch(e){}
-  dropTok();localSet("nova_email","");location.reload();
+  try{if(TOK&&!NAPP&&window.google)google.accounts.oauth2.revoke(TOK,()=>{})}catch(e){}
+  dropTok();localSet("nova_email","");if(NAPP)location.href="./";else location.reload();
 }
 // keep the sign-in fresh while the person is using the app (a tap may open Google's window for a moment)
 let REFRESH_TRY=0;
 document.addEventListener("click",()=>{if(TC&&ME&&TOK&&TOK_EXP-Date.now()<15*60*1000&&!AUTH_BAR&&Date.now()-REFRESH_TRY>5*60*1000){REFRESH_TRY=Date.now();askToken("").catch(()=>{})}},true);
 function showGate(){showCloudGate("")}
-function needAuth(){
-  if(AUTH_BAR)return;AUTH_BAR=true;const b=document.createElement("div");b.id="authBar";b.className="authbar";
+// signed in through the browser on behalf of the Android app: hand the result to the app only
+function appReturn(){const u=`intent://auth?state=${APPLOGIN}&t=${encodeURIComponent(TOK)}&x=${Math.floor((TOK_EXP-Date.now())/1000)}#Intent;scheme=novadeals;package=com.nclrealestate.deals;end`;dropTok();$("#gateGoogle").style.display="none";
+  $("#gateWarn").innerHTML=`<a class="btn primary" id="appBack" style="display:inline-block;text-decoration:none">${LANG==="ar"?"ارجع للتطبيق":"Back to the app"}</a>`;$("#appBack").href=u;location.href=u}
+let QUIET=false;
+async function needAuth(){
+  if(AUTH_BAR||QUIET)return;
+  if(NAPP){QUIET=true;let ok=false;try{ok=await appFresh()}finally{QUIET=false}if(ok){persist({act:"__flush"});pollSoon();return}}
+  AUTH_BAR=true;const b=document.createElement("div");b.id="authBar";b.className="authbar";
   b.innerHTML=`<span>🔒 ${esc(t("cExpired"))}</span><button class="btn gold" id="authBtn">${esc(t("cContinue"))}</button>`;document.body.appendChild(b);
-  $("#authBtn").onclick=async()=>{try{await initTC();await askToken("");b.remove();AUTH_BAR=false;persist({act:"__flush"});pollSoon()}catch(e){toast(String(e.message||e))}};
+  $("#authBtn").onclick=async()=>{try{await initTC();await askToken("");b.remove();AUTH_BAR=false;persist({act:"__flush"});pollSoon()}catch(e){toast(String(e.message||e),7000);if(e.browser)browserLoginBtn(b)}};
 }
 // ---- find or create the folders ----
 async function findRoots(){
@@ -2683,6 +2731,9 @@ async function openDoc(id,name,mode){const d=DB.deals.find(x=>x.id===id);if(!d)r
 (async()=>{
   $("#gateLogo").src=FORM_LOGO;
   if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(APPLOGIN){showCloudGate("");$("#gateText").textContent=LANG==="ar"?"ادخل بحساب Google لتفتح تطبيق الموبايل.":"Sign in with Google to open the phone app.";return}
+  if(NAPP){N_CB.login=async()=>{if(!takeAppLogin())return;if(ME){const b=$("#authBar");if(b)b.remove();AUTH_BAR=false;persist({act:"__flush"});pollSoon();return}try{$("#gateWarn").textContent=t("cOpening");await cloudStart()}catch(e){showCloudGate(String(e.message||e))}};
+    if(!takeAppLogin()&&!loadTok()&&localGet("nova_email")){showCloudGate(t("cOpening"));await appFresh()}}
   const s=loadTok();
   if(s){TOK=s.t;TOK_EXP=s.exp;try{if(await cloudStart())return}catch(e){if(!e.auth){showCloudGate(e.offline?t("cOffline"):String(e.message||e));return}}if($("#gate").classList.contains("show"))return}
   showCloudGate("");
@@ -3817,7 +3868,8 @@ async function shareOrSave(blob,name){
 const pdfShare=()=>shareOrSave(PDF_OUT.blob,PDF_OUT.name);
 function pdfReady(){const f=new File([PDF_OUT.blob],PDF_OUT.name,{type:"application/pdf"}),sh=!SHARE_BLOCKED&&!!(navigator.canShare&&navigator.canShare({files:[f]}));$("#toast").classList.remove("show");
   sheet(`<div class="mh"><h3>${KL("The PDF is ready","ملف الـ PDF جاهز")}</h3><button class="btn sm" onclick="closeSheet()">✕</button></div><div class="mb"><p class="muted" dir="ltr" style="margin-top:0;text-align:center">${esc(PDF_OUT.name)}</p>
-    <button class="big-btn" onclick="downloadBlob(PDF_OUT.blob,PDF_OUT.name);closeSheet();toast(KL('Saved in Downloads','انحفظ بالتنزيلات'))">${ic("folder")} ${KL("Save to the phone","حفظ عالموبايل")}</button>
+    <button class="big-btn" onclick="downloadBlob(PDF_OUT.blob,PDF_OUT.name);closeSheet();NAPP||toast(KL('Saved in Downloads','انحفظ بالتنزيلات'))">${ic("folder")} ${KL("Save to the phone","حفظ عالموبايل")}</button>
+    ${NAPP?`<button class="big-btn" style="margin-top:8px" onclick="nOpen(PDF_OUT.blob,PDF_OUT.name)">${ic("form")} ${KL("Open","فتح")}</button>`:""}
     ${sh?`<button class="link-btn" onclick="pdfShare()">${ic("link")} ${KL("Share (WhatsApp, email…)","مشاركة (واتساب، إيميل…)")}</button>`:""}</div>`)}
 const _exportPDF=exportPDF;exportPDF=function(k){return k!=="deals"&&RANK_CERT&&can("dx")?printRankCerts(RANK_CERT):_exportPDF(k)};
 let PDF_BUSY=false;
