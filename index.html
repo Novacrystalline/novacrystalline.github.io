@@ -3629,6 +3629,96 @@ const _cloudChrome=cloudChrome;cloudChrome=function(){
 };
 const _renderAll=renderAll;renderAll=function(){if(/^REM\b/i.test(DB.settings.company||""))DB.settings.company="Nova Crystal Line Real Estate L.L.C";_renderAll();if(!ME)return;$("#langBtn").textContent=LANG==="ar"?"EN":"ع";renderBar();bellRefresh();if($("#view-users").classList.contains("active"))usersLoad()};
 
+// ================= page painter =================
+// Draws a laid-out page with canvas commands instead of letting the browser render it, so a browser
+// that recolours pages (Samsung Internet, dark mode) cannot touch the PDF.
+const PX=v=>parseFloat(v)||0,CLEAR=c=>!c||c==="transparent"||/^rgba\(.*,\s*0\)$/.test(c)||c==="none";
+function rrect(x,y,w,h,r){const p=new Path2D(),[a,b,c,d]=r.map(v=>Math.max(0,Math.min(v,w/2,h/2)));
+  p.moveTo(x+a,y);p.lineTo(x+w-b,y);if(b)p.arcTo(x+w,y,x+w,y+b,b);p.lineTo(x+w,y+h-c);if(c)p.arcTo(x+w,y+h,x+w-c,y+h,c);p.lineTo(x+d,y+h);if(d)p.arcTo(x,y+h,x,y+h-d,d);p.lineTo(x,y+a);if(a)p.arcTo(x,y,x+a,y,a);p.closePath();return p}
+const splitTop=s=>{const o=[];let d=0,c="";for(const ch of s){if(ch==="(")d++;if(ch===")")d--;if(ch===","&&!d){o.push(c.trim());c=""}else c+=ch}o.push(c.trim());return o};
+// linear-gradient / radial-gradient as computed by the browser
+function cssGradient(g,s,x,y,w,h){
+  const m=s.match(/^(linear|radial)-gradient\((.*)\)$/s);if(!m)return null;let a=splitTop(m[2]),gr;const isStop=t=>/^(rgb|#|transparent)/.test(t);
+  let head=isStop(a[0])?"":a.shift();
+  if(m[1]==="linear"){let ang=180;const d=head.match(/(-?[\d.]+)deg/);if(d)ang=+d[1];else if(/to right/.test(head))ang=90;else if(/to left/.test(head))ang=270;else if(/to top/.test(head))ang=0;
+    const r=ang*Math.PI/180,L=Math.abs(w*Math.sin(r))+Math.abs(h*Math.cos(r)),cx=x+w/2,cy=y+h/2;gr=g.createLinearGradient(cx-Math.sin(r)*L/2,cy+Math.cos(r)*L/2,cx+Math.sin(r)*L/2,cy-Math.cos(r)*L/2)}
+  else{const p=head.match(/at ([\d.]+)% ([\d.]+)%/),fx=p?p[1]/100:.5,fy=p?p[2]/100:.5;gr=g.createRadialGradient(0,0,0,0,0,1);gr._el=[x+fx*w,y+fy*h,Math.max(fx,1-fx)*w*Math.SQRT2,Math.max(fy,1-fy)*h*Math.SQRT2]}
+  const st=a.map(t=>{const q=t.match(/^(rgba?\([^)]*\)|#\w+|transparent)\s*([\d.]+%?)?/);return q?{c:q[1],o:q[2]?parseFloat(q[2])/100:null}:null}).filter(Boolean);
+  if(st[0].o===null)st[0].o=0;if(st[st.length-1].o===null)st[st.length-1].o=1;for(let i=1;i<st.length-1;i++)if(st[i].o===null){let j=i;while(st[j].o===null)j++;st[i].o=st[i-1].o+(st[j].o-st[i-1].o)/(j-i+1)}
+  // "transparent" keeps the neighbour's colour while fading, as in CSS
+  st.forEach((q,i)=>{let c=q.c;if(CLEAR(c)){const n=st[i+1]||st[i-1];c=n.c.replace(/^rgba?\(([^,]+,[^,]+,[^,)]+).*$/,"rgba($1,0)")}gr.addColorStop(Math.min(1,Math.max(0,q.o)),c)});return gr}
+// text boxes and generated content become plain elements before measuring
+function plain(d){
+  const W=d.defaultView,copy=(cs,to)=>{let s="";for(const p of cs)s+=`${p}:${cs.getPropertyValue(p)};`;to.style.cssText=s};
+  for(const el of [...d.body.querySelectorAll("*")]){
+    if(el.closest("svg"))continue;
+    for(const ps of ["::before","::after"]){const cs=W.getComputedStyle(el,ps),c=cs.content;if(!c||c==="none"||c==="normal"||cs.display==="none")continue;
+      const s=d.createElement("span");copy(cs,s);s.style.content="normal";s.textContent=/^"/.test(c)?c.replace(/^"|"$/g,"").replace(/\\"/g,'"'):"";s.dataset.p="1";el._ps=(el._ps||[]).concat([[ps,s]])}}
+  for(const el of [...d.body.querySelectorAll("input,textarea,select")]){const cs=W.getComputedStyle(el);if(cs.display==="none"||el.type==="hidden"||el.type==="file")continue;
+    const v=d.createElement("div"),r=el.getBoundingClientRect(),ck=el.type==="checkbox"||el.type==="radio";copy(cs,v);v.style.boxSizing="border-box";v.style.width=r.width+"px";v.style.height=r.height+"px";v.style.appearance="none";
+    if(!ck){v.style.display=/inline/.test(cs.display)?"inline-flex":"flex";v.style.overflow="hidden";v.style.whiteSpace=el.tagName==="TEXTAREA"?"pre-wrap":"pre";v.style.alignItems=el.tagName==="TEXTAREA"?"flex-start":"center";v.style.verticalAlign=cs.verticalAlign==="baseline"?"middle":cs.verticalAlign;
+      const i=d.createElement("span");i.style.cssText="flex:1;min-width:0";i.dir=el.dir||"";i.textContent=el.tagName==="SELECT"?(el.selectedOptions[0]||{}).textContent||"":el.type==="date"&&el.value?dmyS(el.value):el.value;v.appendChild(i)}
+    else if(el.checked&&!el._ps){v.style.background=cs.accentColor==="auto"?"#0B4A37":cs.accentColor}
+    if(el._ps)v._ps=el._ps;el.replaceWith(v)}
+  const st=d.createElement("style");st.textContent="*::before,*::after{content:none!important}";d.head.appendChild(st);
+  for(const el of [...d.body.querySelectorAll("*")])for(const [ps,s] of el._ps||[])ps==="::before"?el.prepend(s):el.append(s)}
+function record(f){
+  const d=f.contentDocument,W=d.defaultView,ops=[],mc=document.createElement("canvas").getContext("2d");
+  const add=(S,y0,y1,fn)=>ops.push({S,y0,y1,fn}),free=S=>S.m||S.clips.length;
+  const draw=(S,r,fn)=>add(S,S.m?-1e9:r.top-60,S.m?1e9:r.bottom+60,fn);
+  const fontOf=cs=>`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  function box(el,cs,S){
+    const r=el.getBoundingClientRect();if(!r.width&&!r.height)return r;const x=r.left,y=r.top,w=r.width,h=r.height;
+    const pc=(v)=>/%/.test(v)?PX(v)/100*Math.min(w,h):PX(v),R=["TopLeft","TopRight","BottomRight","BottomLeft"].map(k=>pc(cs["border"+k+"Radius"].split(" ")[0]));
+    const bg=cs.backgroundColor,bi=cs.backgroundImage;
+    if(!CLEAR(bg))draw(S,r,g=>{g.fillStyle=bg;R.some(Boolean)?g.fill(rrect(x,y,w,h,R)):g.fillRect(x,y,w,h)});
+    if(bi&&bi!=="none"&&/gradient/.test(bi))draw(S,r,g=>{const gr=cssGradient(g,bi,x,y,w,h);if(!gr)return;g.save();g.clip(rrect(x,y,w,h,R));g.fillStyle=gr;if(gr._el){const [a,b,c,e]=gr._el;g.translate(a,b);g.scale(c,e);g.fillRect(-3,-3,6,6)}else g.fillRect(x,y,w,h);g.restore()});
+    const col=cs.borderCollapse==="collapse"&&/^(TD|TH)$/.test(el.tagName),B=["Top","Right","Bottom","Left"].map(k=>({w:cs["border"+k+"Style"]==="none"||cs["border"+k+"Style"]==="hidden"?0:PX(cs["border"+k+"Width"]),c:cs["border"+k+"Color"],s:cs["border"+k+"Style"]}));
+    if(B.some(b=>b.w&&!CLEAR(b.c))){const same=B.every(b=>b.w===B[0].w&&b.c===B[0].c&&b.s===B[0].s),dash=(g,b)=>g.setLineDash(b.s==="dashed"?[b.w*3,b.w*2]:b.s==="dotted"?[b.w,b.w*1.5]:[]);
+      if(same&&R.some(Boolean))draw(S,r,g=>{const b=B[0];g.strokeStyle=b.c;g.lineWidth=b.w;dash(g,b);g.stroke(rrect(x+b.w/2,y+b.w/2,w-b.w,h-b.w,R.map(q=>q?Math.max(.1,q-b.w/2):0)))});
+      else draw(S,r,g=>{if(R.some(Boolean)){g.clip(rrect(x,y,w,h,R))}
+        const o=col?1:0,L=[[x,y,x+w,y,0,1],[x+w,y,x+w,y+h,-1,0],[x,y+h,x+w,y+h,0,-1],[x,y,x,y+h,1,0]];
+        B.forEach((b,i)=>{if(!b.w||CLEAR(b.c))return;const [x1,y1,x2,y2,dx,dy]=L[i],q=o?0:b.w/2;g.strokeStyle=b.c;g.lineWidth=b.w;dash(g,b);g.beginPath();g.moveTo(x1+dx*q,y1+dy*q);g.lineTo(x2+dx*q,y2+dy*q);g.stroke()})})}
+    if(cs.display==="list-item"&&/disc|circle|square/.test(cs.listStyleType)&&cs.listStyleImage==="none"){const fs=PX(cs.fontSize),lh=PX(cs.lineHeight)||fs*1.4,c=W.getComputedStyle(el,"::marker").color||cs.color,rtl=cs.direction==="rtl",bx=rtl?r.right+fs*.75:x-fs*.75;draw(S,r,g=>{g.fillStyle=c;g.beginPath();g.arc(bx,y+lh/2+fs*.02,fs*.17,0,7);g.fill()})}
+    return {left:x,top:y,right:r.right,bottom:r.bottom,width:w,height:h,R}}
+  function text(n,cs,S){
+    if(!n.data.trim()||cs.visibility==="hidden"||CLEAR(cs.color))return;const font=fontOf(cs),rg=d.createRange(),ls=cs.letterSpacing==="normal"?"0px":cs.letterSpacing,rtl=cs.direction==="rtl"?"rtl":"ltr",col=cs.color,tt=cs.textTransform;mc.font=font;const fm=mc.measureText("Hg"),asc=fm.fontBoundingBoxAscent,des=fm.fontBoundingBoxDescent;
+    const under=/underline/.test(cs.textDecorationLine);
+    const put=(a,b)=>{rg.setStart(n,a);rg.setEnd(n,b);const rs=rg.getClientRects();if(!rs.length)return;if(rs.length>1&&b-a>1&&rs[0].top!==rs[rs.length-1].top){for(let i=a;i<b;i++)put(i,i+1);return}
+      const r=rg.getBoundingClientRect();if(!r.width)return;let s=n.data.slice(a,b);if(tt==="uppercase")s=s.toUpperCase();else if(tt==="lowercase")s=s.toLowerCase();else if(tt==="capitalize"&&(a===0||/\s/.test(n.data[a-1])))s=s[0].toUpperCase()+s.slice(1);
+      const base=r.top+(r.height-(asc+des))/2+asc;draw(S,r,g=>{g.font=font;g.fillStyle=col;g.direction=rtl;g.textAlign="left";g.textBaseline="alphabetic";if("letterSpacing" in g)g.letterSpacing=ls;g.fillText(s,r.left,base);if("letterSpacing" in g)g.letterSpacing="0px";if(under)g.fillRect(r.left,base+1.5,r.width,1)})};
+    // whole runs of Arabic stay together; everything else is placed word by word
+    const re=/\S+/g;let m;while(m=re.exec(n.data))put(m.index,m.index+m[0].length)}
+  function svg(el,S){
+    const paint=(g,v,e,o)=>{const u=v.match(/url\(["']?#([^"')]+)/);if(!u)return v;const q=d.getElementById(u[1]);if(!q)return null;const b=e.getBBox(),bb=q.getAttribute("gradientUnits")!=="userSpaceOnUse",n=(k,df)=>{const t=q.getAttribute(k)??df;return /%$/.test(t)?parseFloat(t)/100:+t},X=t=>bb?b.x+t*b.width:t,Y=t=>bb?b.y+t*b.height:t;
+      const gr=q.tagName==="radialGradient"?g.createRadialGradient(X(n("fx",n("cx",.5))),Y(n("fy",n("cy",.5))),0,X(n("cx",.5)),Y(n("cy",.5)),n("r",.5)*(bb?Math.max(b.width,b.height):1)):g.createLinearGradient(X(n("x1",0)),Y(n("y1",0)),X(n("x2",1)),Y(n("y2",0)));
+      for(const s of q.querySelectorAll("stop")){const c=W.getComputedStyle(s),t=s.getAttribute("offset")||"0";gr.addColorStop(/%$/.test(t)?parseFloat(t)/100:+t,c.stopColor)}return gr};
+    for(const e of el.querySelectorAll("path,circle,ellipse,rect,line,polyline,polygon,text")){if(e.closest("defs,clipPath,mask"))continue;const cs=W.getComputedStyle(e);if(cs.display==="none"||cs.visibility==="hidden")continue;
+      const c=e.getScreenCTM(),r=e.getBoundingClientRect(),v=k=>e[k]&&e[k].baseVal?e[k].baseVal.value:0;let op=1;for(let q=e;q&&q!==el.parentElement;q=q.parentElement)op*=+W.getComputedStyle(q).opacity;
+      let p=null;const T=e.tagName;if(T==="path")p=new Path2D(e.getAttribute("d"));else if(T==="circle"||T==="ellipse"){p=new Path2D();const rx=v(T==="circle"?"r":"rx"),ry=v(T==="circle"?"r":"ry");p.ellipse(v("cx"),v("cy"),rx,ry,0,0,Math.PI*2)}else if(T==="rect")p=rrect(v("x"),v("y"),v("width"),v("height"),Array(4).fill(v("rx")));else if(T==="line"){p=new Path2D();p.moveTo(v("x1"),v("y1"));p.lineTo(v("x2"),v("y2"))}else if(T!=="text"){p=new Path2D();[...e.points].forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));if(T==="polygon")p.closePath()}
+      const fo=+cs.fillOpacity,so=+cs.strokeOpacity;
+      draw(S,r,g=>{g.transform(c.a,c.b,c.c,c.d,c.e,c.f);const A=g.globalAlpha*op;
+        if(T==="text"){if(!e.getNumberOfChars())return;const q=e.getStartPositionOfChar(0);g.font=fontOf(cs);g.textAlign="left";g.textBaseline="alphabetic";if("letterSpacing" in g)g.letterSpacing=cs.letterSpacing==="normal"?"0px":cs.letterSpacing;g.globalAlpha=A*fo;g.fillStyle=paint(g,cs.fill,e);g.fillText(e.textContent.trim(),q.x,q.y);if("letterSpacing" in g)g.letterSpacing="0px";return}
+        if(cs.fill!=="none"&&T!=="line"){const z=paint(g,cs.fill,e);if(z){g.globalAlpha=A*fo;g.fillStyle=z;g.fill(p,cs.fillRule)}}
+        if(cs.stroke!=="none"&&PX(cs.strokeWidth)){const z=paint(g,cs.stroke,e);if(z){g.globalAlpha=A*so;g.strokeStyle=z;g.lineWidth=PX(cs.strokeWidth);g.lineCap=cs.strokeLinecap;g.lineJoin=cs.strokeLinejoin;g.miterLimit=+cs.strokeMiterlimit;const da=cs.strokeDasharray;g.setLineDash(da==="none"?[]:da.split(/[ ,]+/).map(PX));g.stroke(p)}}})}}
+  function walk(el,S){
+    const cs=W.getComputedStyle(el);if(cs.display==="none"||/^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName))return;
+    let N=S,undo=null;if(+cs.opacity<1)N={...N,a:N.a*+cs.opacity};
+    if(cs.transform!=="none"&&!el.closest("svg")){const o=cs.transformOrigin.split(" ").map(PX),m=new DOMMatrix(cs.transform);undo=el.style.cssText;el.style.setProperty("transform","none","important");const r=el.getBoundingClientRect(),M=new DOMMatrix().translate(r.left+o[0],r.top+o[1]).multiply(m).translate(-r.left-o[0],-r.top-o[1]);N={...N,m:N.m?N.m.multiply(M):M}}
+    if(cs.visibility!=="hidden"){const b=box(el,cs,N);
+      if(el.tagName==="svg"){svg(el,N)}
+      else if(el.tagName==="IMG"){if(el.naturalWidth&&b.width){const fit=cs.objectFit,cx=b.left+PX(cs.borderLeftWidth)+PX(cs.paddingLeft),cy=b.top+PX(cs.borderTopWidth)+PX(cs.paddingTop),cw=b.width-PX(cs.borderLeftWidth)-PX(cs.borderRightWidth)-PX(cs.paddingLeft)-PX(cs.paddingRight),ch=b.height-PX(cs.borderTopWidth)-PX(cs.borderBottomWidth)-PX(cs.paddingTop)-PX(cs.paddingBottom);
+          draw(N,b,g=>{const nw=el.naturalWidth,nh=el.naturalHeight;g.imageSmoothingQuality="high";if(b.R.some(Boolean))g.clip(rrect(b.left,b.top,b.width,b.height,b.R));if(fit==="cover"||fit==="contain"){const k=(fit==="cover"?Math.max:Math.min)(cw/nw,ch/nh);g.beginPath();g.rect(cx,cy,cw,ch);g.clip();g.drawImage(el,cx+(cw-nw*k)/2,cy+(ch-nh*k)/2,nw*k,nh*k)}else g.drawImage(el,cx,cy,cw,ch)})}}
+      else if(cs.overflowX!=="visible"&&b.width&&/block|flex|grid/.test(cs.display)&&el!==d.body)N={...N,clips:[...N.clips,{p:rrect(b.left,b.top,b.width,b.height,b.R),m:N.m}]}}
+    if(!/^(svg|IMG)$/.test(el.tagName)){const kids=[...el.childNodes].filter(n=>n.nodeType===1||n.nodeType===3),z=n=>{if(n.nodeType!==1)return 0;const q=W.getComputedStyle(n);return q.position==="static"?0:q.zIndex==="auto"?.5:+q.zIndex||.5};
+      for(const n of kids.map((n,i)=>({n,i,z:z(n)})).sort((a,b)=>a.z-b.z||a.i-b.i))n.n.nodeType===3?text(n.n,cs,N):walk(n.n,N)}
+    if(undo!==null)el.style.cssText=undo}
+  walk(d.body,{a:1,m:null,clips:[]});
+  // draw the strip y0…y0+h of the page into the box dx,dy,dw,dh
+  return {ops,draw(g,y0,h,w,dx,dy,dw,dh){g.save();g.beginPath();g.rect(dx,dy,dw,dh);g.clip();g.translate(dx,dy);g.scale(dw/w,dh/h);g.translate(0,-y0);
+    for(const o of ops){if(o.y1<y0||o.y0>y0+h)continue;g.save();const I=g.getTransform();for(const c of o.S.clips){if(c.m)g.transform(c.m.a,c.m.b,c.m.c,c.m.d,c.m.e,c.m.f);g.clip(c.p);g.setTransform(I)}if(o.S.m)g.transform(o.S.m.a,o.S.m.b,o.S.m.c,o.S.m.d,o.S.m.e,o.S.m.f);g.globalAlpha*=o.S.a;o.fn(g);g.restore()}
+    g.restore()}}}
+
 // ================= PDF files made by the app itself on phones =================
 // The phone's own print screen ignores page size and margins and, in dark mode, prints black boxes.
 // Here every page is drawn at its exact A4 size and real colours, then saved as a PDF.
@@ -3656,13 +3746,7 @@ async function layout(node,cls,w){
   const d=f.contentDocument;d.open();d.write(`<!doctype html><html lang="${document.documentElement.lang}" dir="${document.documentElement.dir}"><head></head><body></body></html>`);d.close();
   const st=d.createElement("style");st.textContent=printCss();d.head.appendChild(st);d.body.className=cls;d.body.appendChild(d.importNode(node,true));
   try{await d.fonts.ready}catch(e){}
-  await Promise.all([...d.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));await new Promise(r=>setTimeout(r,60));return f}
-async function toImage(f,w,h){
-  const d=f.contentDocument,x=new XMLSerializer(),html=x.serializeToString(d.body);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><style><![CDATA[${printCss()}]]></${"style"}><foreignObject x="0" y="0" width="${w}" height="${h}"><html xmlns="http://www.w3.org/1999/xhtml" lang="${document.documentElement.lang}" dir="${document.documentElement.dir}">${html}</html></foreignObject></svg>`;
-  const i=new Image();i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);await i.decode();
-  // first draw makes the browser load the pictures inside
-  const c=document.createElement("canvas");c.width=c.height=8;c.getContext("2d").drawImage(i,0,0,8,8);await new Promise(r=>setTimeout(r,120));return i}
+  await Promise.all([...d.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));await new Promise(r=>setTimeout(r,60));plain(d);await new Promise(r=>setTimeout(r,0));return f}
 const loadImg=async s=>{const i=new Image();i.src=s;await i.decode();return i};
 // where a page may end: never through a row, a card, a line of text or right after a heading
 function breaks(d,H,P,skip){
@@ -3689,19 +3773,20 @@ async function appPdf(){
   else if(has("deals")){const k=document.createDocumentFragment(),v=$("#view-deals").cloneNode(false);v.append($("#dealsPrintHead").cloneNode(true),$("#dealsTable").parentElement.cloneNode(true));k.append(v);els=[k]}
   else els=[lift($("#reportBox"))];
   window.dispatchEvent(new Event("afterprint"));
+  try{await Promise.all(["400","600","700","800"].map(w=>document.fonts.load(w+" 16px Cairo","Aaأب")))}catch(e){}
   const lib=await loadPdfLib(),pdf=await lib.PDFDocument.create();pdf.setTitle(title);
   const page=async(L,draw)=>{const [w,h]=L?[A4[1],A4[0]]:A4,c=document.createElement("canvas");c.width=Math.round(w*S);c.height=Math.round(h*S);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.scale(S,S);draw(g,w,h);
     const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.93)),j=await pdf.embedJpg(await b.arrayBuffer()),pw=w*.75,ph=h*.75;pdf.addPage([pw,ph]).drawImage(j,{x:0,y:0,width:pw,height:ph});c.width=c.height=0};
-  if(mode==="sheet")for(const x of els){const w=Math.ceil(A4[x.land?1:0]),h=Math.ceil(A4[x.land?0:1]),f=await layout(x.n,cls,w),i=await toImage(f,w,h);f.remove();await page(x.land,g=>g.drawImage(i,0,0,w,h))}
+  if(mode==="sheet")for(const x of els){const w=Math.ceil(A4[x.land?1:0]),h=Math.ceil(A4[x.land?0:1]),f=await layout(x.n,cls,w),i=record(f);await page(x.land,g=>i.draw(g,0,h,w,0,0,w,h));f.remove()}
   else{
     const cw=(land?A4[1]:A4[0])-2*m[1]*MM,ch=(land?A4[0]:A4[1])-(m[0]+m[2])*MM,mark=await loadImg(FORM_WM);let w=Math.round(cw),f=await layout(els[0],cls,w);
     const need=Math.max(...[...f.contentDocument.querySelectorAll("table")].map(t=>Math.ceil(t.getBoundingClientRect().width)),w);if(need>w+2){f.remove();w=need;f=await layout(els[0],cls,w)}
-    const k=cw/w,H=Math.ceil(f.contentDocument.body.getBoundingClientRect().height),P=ch/k,parts=breaks(f.contentDocument,H,P,skip),i=await toImage(f,w,H);f.remove();
-    let fi=null,fh=0;if(foot){const q=await layout(foot,cls,Math.round(cw));fh=Math.ceil(q.contentDocument.body.getBoundingClientRect().height);fi=await toImage(q,Math.round(cw),fh);q.remove()}
+    const k=cw/w,H=Math.ceil(f.contentDocument.body.getBoundingClientRect().height),P=ch/k,parts=breaks(f.contentDocument,H,P,skip),i=record(f);
+    let fi=null,fh=0;if(foot){const q=await layout(foot,cls,Math.round(cw));fh=Math.ceil(q.contentDocument.body.getBoundingClientRect().height);fi=record(q);fi.f=q}
     for(const s of parts)await page(land,(g,pw,ph)=>{
       const W=wm[0]*MM,wh=W*mark.height/mark.width;g.globalAlpha=wm[1];g.drawImage(mark,(pw-W)/2,(ph-wh)/2,W,wh);g.globalAlpha=1;
-      const x=m[1]*MM,y=m[0]*MM,th=s.head?s.head[1]:0;if(th)g.drawImage(i,0,s.head[0],w,th,x,y,cw,th*k);
-      g.drawImage(i,0,s.y,w,s.e-s.y,x,y+th*k,cw,(s.e-s.y)*k);if(fi)g.drawImage(fi,x,ph-6*MM-fh,Math.round(cw),fh)})}
+      const x=m[1]*MM,y=m[0]*MM,th=s.head?s.head[1]:0;if(th)i.draw(g,s.head[0],th,w,x,y,cw,th*k);
+      i.draw(g,s.y,s.e-s.y,w,x,y+th*k,cw,(s.e-s.y)*k);if(fi)fi.draw(g,0,fh,Math.round(cw),x,ph-6*MM-fh,Math.round(cw),fh)});f.remove();if(fi)fi.f.remove()}
   PDF_OUT={name:title.replace(/[\\/:*?"<>|]+/g," ").trim()+".pdf",blob:new Blob([await pdf.save()],{type:"application/pdf"})};
 }
 // some phone browsers say they can share a file and then refuse: save it instead and show where it went
