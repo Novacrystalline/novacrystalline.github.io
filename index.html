@@ -696,6 +696,7 @@ nav::before{content:"";position:absolute;top:0;inset-inline:10px;height:var(--nh
 .aml-c{display:flex;gap:10px;align-items:center;padding:10px 0;min-height:44px}.aml-c input{width:20px;height:20px;flex:none}#hrBox details summary{cursor:pointer;padding:10px 0;font-weight:700}
 #offerPrint.aml ol{list-style:none;padding-left:4px}#offerPrint .no{display:inline-block;width:20px;color:#A08152}#offerPrint.aml .qz .qa{padding-left:19px}#offerPrint .qa .bx{margin-left:-19px}
 #offerPrint .fst{position:absolute;left:73.9%;top:2mm;width:29mm;height:auto;transform:translateX(-50%)}#offerPrint .stf>.hr-foot{min-height:21mm}
+.rep-layout.ls-on{grid-template-columns:minmax(0,1fr)!important}
 nav button[data-view=dash]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2011.2%2012%204.5l8%206.7V20h-5.2v-5.4H9.2V20H4z%27/%3E%3C/svg%3E")}
 nav button[data-view=deals]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2020V9.5L10%207v13M10%2020V4.5l5-1V20M15%2020V9l4%201.8V20M3%2020h18M7.5%2012.5v0M7.5%2016v0M12.5%208v0M12.5%2012v0M12.5%2016v0M17%2014v0M17%2017v0%27/%3E%3C/svg%3E")}
 nav button[data-view=clients]{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273.500%27%20y%3D%275.500%27%20width%3D%2717%27%20height%3D%2713%27%20rx%3D%272%27/%3E%3Ccircle%20cx%3D%279%27%20cy%3D%2711%27%20r%3D%272%27/%3E%3Cpath%20d%3D%27M6%2015.800c.5-1.500%201.600-2%203-2s2.500.5%203%202M14.500%2010h3.500M14.500%2013.500h3.500%27/%3E%3C/svg%3E")}
@@ -4374,7 +4375,7 @@ function lsSheet(){const r=lsRange(),L=lsDeals(),rows=[[TITLE(KL("Deals Report",
 {const _r=renderReport,_x=exportReport,_p=exportPDF,_o=openReport,nm=()=>`NovaCrystal_Deals_${lsRange().from}_to_${lsRange().to}`;
 renderReport=function(){
   let b=$("#segList");if(!b){b=document.createElement("button");b.id="segList";b.onclick=()=>setRepMode("list");$("#segDeals").after(b)}b.textContent=KL("Deals list","قائمة الصفقات");
-  const on=REP_MODE==="list";b.classList.toggle("on",on);$("#repList").style.display=on?"none":"";if(!on){if($("#lsBar"))$("#lsBar").style.display="none";return _r()}
+  const on=REP_MODE==="list";b.classList.toggle("on",on);$("#repList").style.display=on?"none":"";document.querySelector("#view-reports .rep-layout").classList.toggle("ls-on",on);if(!on){if($("#lsBar"))$("#lsBar").style.display="none";return _r()}
   ["segDeals","segRank","segColl","segDev"].forEach(k=>$("#"+k).classList.remove("on"));WARN_VIEW=null;$("#devSel").style.display=$("#collAgent").style.display="none";lsBar();$("#reportBox").innerHTML=lsHtml()};
 openReport=function(k,i){if(REP_MODE==="list")REP_MODE="deals";return _o(k,i)};
 exportReport=function(){if(REP_MODE!=="list")return _x();if(can("dx"))doExport(nm()+".xlsx",[lsSheet()])};
