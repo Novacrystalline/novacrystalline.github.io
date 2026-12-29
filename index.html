@@ -355,7 +355,7 @@ tr.dim td{color:#a3adb8}
   th,td{padding:5px 6px;font-size:10.5px}
   .kpis{grid-template-columns:repeat(6,1fr)}
   .kpi .v{font-size:15px}
-  @page{size:A4 landscape;margin:10mm}
+  @page{size:A4 landscape;margin:10mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}
   body.print-deals #view-reports{display:none!important}
   @page sf{size:A4 portrait;margin:0}
   body.print-form #view-reports{display:none!important}
@@ -422,7 +422,7 @@ tr.dim td{color:#a3adb8}
 #offerPrint td,#offerPrint th{white-space:normal!important;position:static!important;background-clip:padding-box}
 #offerPrint h1,#offerPrint h2{position:static}
 #offerPrint table.ol-wrap>tbody>tr>td,#offerPrint table.ol-wrap>tfoot>tr>td{padding:0;border:0}
-@page offer{size:A4 portrait;margin:12mm 16mm 6mm}
+@page offer{size:A4 portrait;margin:12mm 16mm 6mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}
 @media print{
   body.print-offer>*:not(#offerPrint){display:none!important}
   body.print-offer #offerPrint{display:block!important;page:offer}
@@ -3410,7 +3410,7 @@ const _shrTen=setHR;setHR=function(m){TEN=null;_shrTen(m)};
 // file only the owner can write; the app follows it on every device.
 T.en.nav_users="Users";T.ar.nav_users="المستخدمون";
 const isAdm=e=>CLOUD.admins.includes(String(e||"").toLowerCase()),isOwner=()=>!!ME&&isAdm(ME.email);
-const ACL_FILE="Nova_Access.json",PKEYS=["dv","de","dd","dx","kc","dc","hv","he","hs","hf"];
+const ACL_FILE="Nova_Access.json",PKEYS=["dv","de","dd","dx","kc","dc","hv","he","hs","hf","cf"];
 let ACL={users:{}},ACL_META=null,ACL_BAD=false,USERS_STATE=null,USERS_BUSY=false,U_EDIT=null,U_Q="";
 async function loadAcl(){
   try{
@@ -3423,10 +3423,10 @@ async function loadAcl(){
     ACL_META=f||null;ACL={users:j.users||{}};ACL_BAD=false;
   }catch(e){if(e.auth)throw e;if(!ACL_META)ACL_BAD=true;if(isOwner())throw e}
 }
-// deal documents are closed for everyone unless switched on; this account has them from the start
-const DOC_USERS=["admin@nclrealestate.com"],docAllowed=(em,r)=>r&&typeof r.dc==="boolean"?r.dc:DOC_USERS.includes(String(em||"").toLowerCase());
+// deal documents (dc) and company files (cf) are closed for everyone unless switched on; this account has them from the start
+const DOC_USERS=["admin@nclrealestate.com"],docAllowed=(em,r,k="dc")=>r&&r.off?false:r&&typeof r[k]==="boolean"?r[k]:DOC_USERS.includes(String(em||"").toLowerCase());
 // a switch that was never set means "allowed": people added before this screen keep what they had
-function can(k){if(!ME||isOwner())return true;if(ACL_BAD)return false;const u=ACL.users[ME.email];if(k==="dc")return docAllowed(ME.email,u);return !u||u[k]!==false}
+function can(k){if(!ME||isOwner())return true;if(ACL_BAD)return false;const u=ACL.users[ME.email];if(k==="dc"||k==="cf")return docAllowed(ME.email,u,k);return !u||u[k]!==false}
 function applyPerms(){const c=document.body.classList;c.toggle("no-del",!can("dd"));c.toggle("no-exp",!can("dx"));c.toggle("no-sal",!can("hs"));c.toggle("no-doc",!can("hf"));c.toggle("no-kyc",!can("kc"));c.toggle("no-ddoc",!can("dc"));c.toggle("limited",["dd","dx","kc","dc","hs","hf"].some(k=>!can(k)));
   const b=document.querySelector('nav button[data-view="clients"]');if(b&&ME)b.style.display=ACCESS.deals&&can("kc")?"":"none";
   {const q=document.querySelector('nav button[data-view="docs"]');if(q&&ME)q.style.display=ACCESS.deals&&can("dc")?"":"none"}
@@ -3488,11 +3488,11 @@ async function shareAcl(email,on){const p=(await listPerms(ACL_META.id)).find(p=
 // ---- the list ----
 async function usersFetch(){
   await loadAcl();const S=await driveUsers(),out=[];try{await ensureAdmins(S)}catch(e){if(e.auth)throw e}
-  for(const em of new Set([...S.map.keys(),...Object.keys(ACL.users).filter(e=>!isAdm(e))])){
+  for(const em of new Set([...S.map.keys(),...Object.keys(ACL.users).filter(e=>!isAdm(e)&&!ACL.users[e].gone)])){
     const d=S.map.get(em),r=ACL.users[em]||{},rd=d?permRole(d.deals||d.top):"",rh=d?permRole(d.hr||d.top):"",on=!!(rd||rh);
     const u={email:em,emp:r.emp||"",name:r.name||(d&&d.name)||"",on};
     if(on){u.dv=!!rd;u.de=rd==="writer";u.hv=!!rh;u.he=rh==="writer"}else for(const k of ["dv","de","hv","he"])u[k]=!!r[k];
-    u.dd=u.de&&r.dd!==false;u.dx=u.dv&&r.dx!==false;u.kc=u.dv&&r.kc!==false;u.dc=u.dv&&docAllowed(em,r);u.hs=u.hv&&r.hs!==false;u.hf=u.hv&&r.hf!==false;out.push(u)}
+    u.dd=u.de&&r.dd!==false;u.dx=u.dv&&r.dx!==false;u.kc=u.dv&&r.kc!==false;u.dc=u.dv&&docAllowed(em,r);u.cf=docAllowed(em,r,"cf");u.hs=u.hv&&r.hs!==false;u.hf=u.hv&&r.hf!==false;out.push(u)}
   return {open:S.open,list:out.sort((a,b)=>(b.on-a.on)||uName(a).localeCompare(uName(b)))}}
 const uEmp=u=>u.emp?empById(u.emp):null;
 const uName=u=>{const e=uEmp(u);return (e&&e.name)||u.name||u.email};
@@ -3520,8 +3520,8 @@ function renderUsers(){
 async function copyAppLink(){const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);toast(KL("Link copied","انسخ الرابط"))}catch(e){toast(u,9000)}}
 // ---- one user ----
 const SW=[["dv",()=>KL("View deals","عرض الصفقات")],["de",()=>KL("Add and edit","إضافة وتعديل")],["dd",()=>KL("Delete deals","حذف الصفقات")],["dx",()=>KL("Export reports","تصدير التقارير")],["kc",()=>KL("Clients and KYC","الزبائن والـ KYC")],["dc",()=>KL("Deal documents","مستندات الصفقات")],
-  ["hv",()=>KL("View employees","عرض الموظفين")],["he",()=>KL("Add and edit","إضافة وتعديل")],["hs",()=>KL("View salaries","عرض الرواتب")],["hf",()=>KL("Employee documents","وثائق الموظفين")]];
-function userOpen(i){U_EDIT=i<0?{isNew:true,email:"",name:"",emp:"",on:true,dv:false,de:false,dd:false,dx:false,kc:false,dc:false,hv:false,he:false,hs:false,hf:false}:{...USERS_STATE.list[i]};renderUserEdit();window.scrollTo(0,0)}
+  ["hv",()=>KL("View employees","عرض الموظفين")],["he",()=>KL("Add and edit","إضافة وتعديل")],["hs",()=>KL("View salaries","عرض الرواتب")],["hf",()=>KL("Employee documents","وثائق الموظفين")],["cf",()=>KL("View company files","عرض ملفات الشركة")]];
+function userOpen(i){U_EDIT=i<0?{isNew:true,email:"",name:"",emp:"",on:true,dv:false,de:false,dd:false,dx:false,kc:false,dc:false,hv:false,he:false,hs:false,hf:false,cf:false}:{...USERS_STATE.list[i]};renderUserEdit();window.scrollTo(0,0)}
 function userBack(){U_EDIT=null;renderUsers();window.scrollTo(0,0)}
 function renderUserEdit(){
   const u=U_EDIT,sw=([k,l])=>`<label class="tg"><span>${l()}</span><input type="checkbox" role="switch" id="sw_${k}" ${u[k]?"checked":""} onchange="userSw('${k}',this.checked)"><i></i></label>`;
@@ -3530,7 +3530,8 @@ function renderUserEdit(){
       :`<div class="u-card">${uPic(u,78)}<div class="u-main"><b>${esc(uName(u))}</b><span>${esc(uSub(u))}</span><small dir="ltr">${esc(u.email)}</small></div>${uStat(u)}</div>`)
     +`<div class="card u-new"><label>${KL("Linked employee (photo and job title)","الموظف المرتبط (الصورة والوظيفة)")}<select id="uEmp" onchange="U_EDIT.emp=this.value"><option value="">—</option>${EMPS().filter(empActive).map(e=>`<option value="${e.id}" ${e.id===u.emp?"selected":""}>${esc(e.name)}</option>`).join("")}</select></label></div>
     <div class="tg-box"><h3>${ic("case")} ${KL("Deals","الصفقات")}</h3>${SW.slice(0,6).map(sw).join("")}</div>
-    <div class="tg-box"><h3>${ic("users")} ${KL("Human resources","الموارد البشرية")}</h3>${SW.slice(6).map(sw).join("")}</div>
+    <div class="tg-box"><h3>${ic("users")} ${KL("Human resources","الموارد البشرية")}</h3>${SW.slice(6,10).map(sw).join("")}</div>
+    <div class="tg-box"><h3>${ic("shield")} ${KL("Company","الشركة")}</h3>${SW.slice(10).map(sw).join("")}</div>
     <button class="big-btn" id="uSave" onclick="userSave()">${ic("check")} ${u.isNew?KL("Add user","إضافة المستخدم"):KL("Save changes","حفظ التغييرات")}</button>
     ${u.isNew?"":`<div class="u-acts"><button class="btn" onclick="userToggle()">${u.on?KL("Suspend user","إيقاف المستخدم"):KL("Reactivate user","إعادة التفعيل")}</button><button class="btn danger" onclick="userRemove()">${KL("Remove user","حذف المستخدم")}</button></div>`}`}
 // a switch turns on what it needs and turns off what depends on it
@@ -3543,7 +3544,7 @@ async function userCommit(u,on){
   // limits are written and readable before the folders open
   ACL.users[u.email]=r;await saveAcl();if(on)await shareAcl(u.email,true);
   await driveApply(u.email,on&&u.dv?(u.de?"writer":"reader"):"",on&&u.hv?(u.he?"writer":"reader"):"");
-  if(!on)await shareAcl(u.email,false)}
+  await coShare();if(!on)await shareAcl(u.email,false)}
 async function userRun(fn,msg){if(USERS_BUSY)return;USERS_BUSY=true;const b=$("#uSave");if(b)b.disabled=true;
   try{await fn();U_EDIT=null;toast(msg);await usersLoad();window.scrollTo(0,0)}
   catch(e){if(e.auth)needAuth();else toast(e.status===403&&ME.email!==CLOUD.owner?KL(`Google did not allow this from your account. Do it from ${CLOUD.owner}.`,`Google ما سمحت بهالتعديل من حسابك. اعملو من ${CLOUD.owner}.`):String(e.message||e),9000);if(b)b.disabled=false}finally{USERS_BUSY=false}}
@@ -3557,7 +3558,7 @@ function userToggle(){const u=U_EDIT;if(u.on&&!confirm(KL(`Suspend ${uName(u)}? 
   if(!u.on&&!u.dv&&!u.hv)return toast(KL("Turn on at least one section first.","شغّل قسم واحد عالأقل أول."));
   return userRun(()=>userCommit(u,!u.on),u.on?KL("Suspended","توقّف"):KL("Reactivated","تفعّل"))}
 function userRemove(){const u=U_EDIT;if(!confirm(KL(`Remove ${uName(u)}? They lose access to the data.`,`حذف ${uName(u)}؟ بيخسر الوصول للداتا.`)))return;
-  return userRun(async()=>{await driveApply(u.email,"","");await loadAcl();if(ACL_META){if(ACL.users[u.email]){delete ACL.users[u.email];await saveAcl()}await shareAcl(u.email,false)}},KL("Removed","انحذف"))}
+  return userRun(async()=>{await driveApply(u.email,"","");await coDrop(u.email);await loadAcl();if(ACL_META){if(DOC_USERS.includes(u.email)){ACL.users[u.email]={off:true,gone:true};await saveAcl()}else if(ACL.users[u.email]){delete ACL.users[u.email];await saveAcl()}await shareAcl(u.email,false)}},KL("Removed","انحذف"))}
 
 const ICONS={"home":"<path d='M4 11.2 12 4.5l8 6.7V20h-5.2v-5.4H9.2V20H4z'/>",
 "deals":"<path d='M5 20V9.5L10 7v13M10 20V4.5l5-1V20M15 20V9l4 1.8V20M3 20h18M7.5 12.5v0M7.5 16v0M12.5 8v0M12.5 12v0M12.5 16v0M17 14v0M17 17v0'/>",
@@ -3861,7 +3862,7 @@ function breaks(d,H,P,skip){
     out.push({y,e,head:t?[t.a,th]:null});y=e}
   return out}
 async function appPdf(){
-  const B=document.body.classList,has=k=>B.contains("print-"+k),A4=[210*MM,297*MM],S=2.6,title=document.title;
+  const B=document.body.classList,has=k=>B.contains("print-"+k),A4=[210*MM,297*MM],S=PHONE?2.6:3.4,title=document.title;
   if(!["hr","form","warn","offer","deals"].some(has))window.dispatchEvent(new Event("beforeprint"));
   let mode="flow",els=[],land=true,m=[10,10,10],wm=[105,.055],foot=null,skip="",own="";const cls=B.value;
   if(has("offer")){const o=$("#offerPrint"),k=lift(o);foot=k.cloneNode(true);k.querySelectorAll(".ol-foot,.wm,tfoot").forEach(x=>x.remove());foot.querySelectorAll("table").forEach(x=>x.remove());const ff=foot.querySelector(".ol-foot");ff.style.position="static";
@@ -3898,7 +3899,12 @@ async function shareOrSave(blob,name){
     catch(e){if(e.name==="AbortError")return;SHARE_BLOCKED=true}
   downloadBlob(blob,name);savedSheet(name)}
 const pdfShare=()=>shareOrSave(PDF_OUT.blob,PDF_OUT.name);
-function pdfReady(){const f=new File([PDF_OUT.blob],PDF_OUT.name,{type:"application/pdf"}),sh=!SHARE_BLOCKED&&!!(navigator.canShare&&navigator.canShare({files:[f]}));$("#toast").classList.remove("show");
+function pdfDesk(){$("#toast").classList.remove("show");
+  sheet(`<div class="mh"><h3>${KL("The PDF is ready","ملف الـ PDF جاهز")}</h3><button class="btn sm" onclick="closeSheet()">✕</button></div><div class="mb"><p class="muted" dir="ltr" style="margin-top:0;text-align:center">${esc(PDF_OUT.name)}</p>
+    <button class="big-btn" id="pdfOpen" onclick="pdfTab()">${ic("form")} ${KL("Open and print","فتح وطباعة")}</button>
+    <button class="link-btn" onclick="downloadBlob(PDF_OUT.blob,PDF_OUT.name);closeSheet();toast(KL('Saved in Downloads','انحفظ بالتنزيلات'))">${ic("folder")} ${KL("Save on the computer","حفظ عالكمبيوتر")}</button></div>`)}
+function pdfTab(){const u=URL.createObjectURL(PDF_OUT.blob),w=window.open(u,"_blank");if(!w)downloadBlob(PDF_OUT.blob,PDF_OUT.name);setTimeout(()=>URL.revokeObjectURL(u),600000);closeSheet()}
+function pdfReady(){if(!PHONE)return pdfDesk();const f=new File([PDF_OUT.blob],PDF_OUT.name,{type:"application/pdf"}),sh=!SHARE_BLOCKED&&!!(navigator.canShare&&navigator.canShare({files:[f]}));$("#toast").classList.remove("show");
   sheet(`<div class="mh"><h3>${KL("The PDF is ready","ملف الـ PDF جاهز")}</h3><button class="btn sm" onclick="closeSheet()">✕</button></div><div class="mb"><p class="muted" dir="ltr" style="margin-top:0;text-align:center">${esc(PDF_OUT.name)}</p>
     <button class="big-btn" onclick="downloadBlob(PDF_OUT.blob,PDF_OUT.name);closeSheet();NAPP||toast(KL('Saved in Downloads','انحفظ بالتنزيلات'))">${ic("folder")} ${KL("Save to the phone","حفظ عالموبايل")}</button>
     ${NAPP?`<button class="big-btn" style="margin-top:8px" onclick="nOpen(PDF_OUT.blob,PDF_OUT.name)">${ic("form")} ${KL("Open","فتح")}</button>`:""}
@@ -3907,11 +3913,12 @@ const _exportPDF=exportPDF;exportPDF=function(k){return k!=="deals"&&RANK_CERT&&
 let PDF_BUSY=false;
 window.print=function(){
   if(RANK_CERT&&$("#view-reports").classList.contains("active")&&!/print-/.test(document.body.className))return printRankCerts(RANK_CERT);
-  if(!PHONE)return _print();if(PDF_BUSY)return;PDF_BUSY=true;toast(t("pdfHint"),60000);
+  // letters with the footer (letterhead, offer letter, AML) are always drawn here, so they look the same on every computer and browser
+  if(!PHONE&&!document.body.classList.contains("print-offer"))return _print();if(PDF_BUSY)return;PDF_BUSY=true;toast(KL("Preparing the PDF…","عم يحضّر ملف الـ PDF…"),60000);
   appPdf().then(pdfReady).catch(e=>{toast(KL("The PDF could not be made: ","ما زبط ملف الـ PDF: ")+(e.message||e),9000)}).finally(()=>{PDF_BUSY=false})};
 
-// ================= company files: main admins only =================
-// Kept in its own Google Drive folder, outside "Deals" and "HR", shared with nobody but the main admins.
+// ================= company files: main admins, and people switched on in Users (they can open and download only) =================
+// Kept in its own Google Drive folder, outside "Deals" and "HR".
 T.en.nav_company="Company files";T.ar.nav_company="ملفات الشركة";
 const CO_NAME="Nova Company Files";let CO_DIR=null,CO_LIST=null,CO_Q="",CO_BUSY=false,CO_ERR="";
 async function coFolder(create){
@@ -3921,28 +3928,35 @@ async function coFolder(create){
   let f=(r.files||[]).find(f=>own(f,e=>e===CLOUD.owner))||(r.files||[]).find(f=>own(f,isAdm));
   if(!f){if(!create)return null;f=await mkFolder(CO_NAME,null,"company")}
   CO_DIR=dirFor(f);return CO_DIR}
-// only the main admins may be on this folder; returns a warning when someone else is
+const coCan=()=>!!ME&&can("cf"),coWant=e=>docAllowed(e,ACL.users[e],"cf");let CO_SH=false;
+// Google Drive follows the switch: on = can view the folder, off = removed from it
+async function coShare(){
+  if(!isOwner()||!await coFolder(false))return;const L=await listPerms(CO_DIR.id),em=p=>String(p.emailAddress||"").toLowerCase();
+  for(const e of new Set([...DOC_USERS,...Object.keys(ACL.users)])){if(isAdm(e))continue;const p=L.find(p=>em(p)===e);
+    if(coWant(e)){if(permRole(p)!=="reader")await setPerm(CO_DIR.id,e,p,"reader",false)}else if(p)await setPerm(CO_DIR.id,e,p,"")}}
+async function coDrop(e){if(!await coFolder(false))return;const p=(await listPerms(CO_DIR.id)).find(p=>String(p.emailAddress||"").toLowerCase()===e);if(p)await setPerm(CO_DIR.id,e,p,"")}
+// returns a warning when someone who was not switched on is on this folder
 async function coGuard(){
   const L=await listPerms(CO_DIR.id),em=p=>String(p.emailAddress||"").toLowerCase();
   for(const a of CLOUD.admins)if(a!==ME.email&&!L.some(p=>em(p)===a&&(p.role==="owner"||permRole(p)==="writer")))await setPerm(CO_DIR.id,a,L.find(p=>em(p)===a&&p.role!=="owner"),"writer",false);
-  return L.some(p=>p.type!=="user"||!isAdm(em(p)))}
+  await coShare();return L.some(p=>p.type!=="user"||!(isAdm(em(p))||em(p) in ACL.users||DOC_USERS.includes(em(p))))}
 const coKind=n=>/\.pdf$/i.test(n)?"PDF":/\.(png|jpe?g|gif|webp|heic)$/i.test(n)?"IMG":/\.(xlsx?|csv)$/i.test(n)?"XLS":/\.docx?$/i.test(n)?"DOC":((n.match(/\.([a-z0-9]{1,4})$/i)||[])[1]||"FILE").toUpperCase();
 const coSize=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round((b||0)/1024))+" KB";
 async function coLoad(){
-  if(!isOwner())return;const box=$("#coBox");if(!box)return;if(!CO_LIST)renderCo();
+  if(!coCan())return;const box=$("#coBox");if(!box)return;if(!CO_LIST)renderCo();
   try{const d=await coFolder(false);if(!d)CO_LIST=[];
     else{let out=[],pt="";do{const r=await (await gfetch(`drive/v3/files?q=${encodeURIComponent(`'${d.id}' in parents and trashed=false and mimeType!='${FOLDER_MT}'`)}&fields=nextPageToken,files(${FIELDS})&pageSize=200${pt?"&pageToken="+pt:""}`)).json();out=out.concat(r.files||[]);pt=r.nextPageToken}while(pt);
       CO_LIST=out.sort((a,b)=>a.name.localeCompare(b.name));
-      CO_ERR=await coGuard()?KL("Someone else has access to this folder — check its sharing in Google Drive.","في حدا تاني إلو وصول لهالمجلد — شيّك المشاركة من Google Drive."):""}
+      CO_ERR=isOwner()&&await coGuard()?KL("Someone else has access to this folder — check its sharing in Google Drive.","في حدا تاني إلو وصول لهالمجلد — شيّك المشاركة من Google Drive."):""}
     renderCo()}
   catch(e){if(e.auth){needAuth();return}if(!CO_LIST)box.innerHTML=`<div class="gd err">${esc(e.message||e)}</div>`;else toast(String(e.message||e),6000)}}
 const coRows=()=>{const q=CO_Q.trim().toLowerCase(),L=CO_LIST.filter(f=>!q||f.name.toLowerCase().includes(q));
   return L.length?L.map(f=>`<div class="co-row"><button class="co-main" onclick="coGet('${f.id}')" aria-label="${KL("Download","تنزيل")} ${esc(f.name)}"><span class="co-k ${coKind(f.name)}">${esc(coKind(f.name))}</span><span class="dmain"><b dir="auto">${esc(f.name)}</b><span class="muted num">${dmyS((f.modifiedTime||"").slice(0,10))} · ${coSize(+f.size)}</span></span><span class="co-dl">${ic("down")}</span></button>
-    <button class="btn sm" onclick="coMore('${f.id}')" aria-label="${KL("More","المزيد")}">${ic("dots")}</button></div>`).join(""):`<p class="muted">${CO_LIST.length?KL("No file with this name.","ما في ملف بهالاسم."):KL("No files yet. Add the trade licence, stamp, letterhead…","ما في ملفات بعد. ضيف الرخصة، الختم، الهيد ليتر…")}</p>`};
+    <button class="btn sm" onclick="coMore('${f.id}')" aria-label="${KL("More","المزيد")}">${ic("dots")}</button></div>`).join(""):`<p class="muted">${CO_LIST.length?KL("No file with this name.","ما في ملف بهالاسم."):isOwner()?KL("No files yet. Add the trade licence, stamp, letterhead…","ما في ملفات بعد. ضيف الرخصة، الختم، الهيد ليتر…"):KL("No files here yet, or the main admin has not opened the program since you were given access.","ما في ملفات هون بعد، أو الأدمن الرئيسي لسا ما فتح البرنامج من وقت ما عطاك الصلاحية.")}</p>`};
 function renderCo(){const box=$("#coBox");if(!box)return;
   const typing=document.activeElement&&document.activeElement.id==="coQ";if(typing&&CO_LIST){$("#coRows").innerHTML=coRows();return}
-  box.innerHTML=`<div class="h-head"><h1>${t("nav_company")}</h1></div><p class="muted co-lock">${ic("shield")} ${KL("Only the main admins can open these files.","هالملفات بيفتحها الأدمن الرئيسي بس.")}</p>${CO_ERR?`<div class="gd err">${esc(CO_ERR)}</div>`:""}
-    <label class="big-btn ${CO_BUSY?"busy":""}">${ic("plus")} <span id="coUp">${KL("Add files","إضافة ملفات")}</span><input type="file" id="coFile" multiple hidden onchange="coAdd(this)"></label>
+  box.innerHTML=`<div class="h-head"><h1>${t("nav_company")}</h1></div><p class="muted co-lock">${ic("shield")} ${isOwner()?KL("Only the main admins and people you allow in Users can open these files.","هالملفات بيفتحها الأدمن الرئيسي ومين بتسمحلو من المستخدمين بس."):KL("You can open and download these files.","فيك تفتح هالملفات وتنزلها.")}</p>${CO_ERR?`<div class="gd err">${esc(CO_ERR)}</div>`:""}
+    ${isOwner()?`<label class="big-btn ${CO_BUSY?"busy":""}">${ic("plus")} <span id="coUp">${KL("Add files","إضافة ملفات")}</span><input type="file" id="coFile" multiple hidden onchange="coAdd(this)"></label>`:""}
     ${CO_LIST&&CO_LIST.length?`<div class="q-box" style="margin-top:12px"><input type="search" id="coQ" placeholder="${KL("Search files","دوّر على ملف")}" value="${esc(CO_Q)}" oninput="CO_Q=this.value;$('#coRows').innerHTML=coRows()">${ic("search")}</div>`:""}
     <div id="coRows">${CO_LIST?coRows():skel(4)}</div>`}
 async function coAdd(inp){
@@ -3959,14 +3973,17 @@ const coBy=id=>(CO_LIST||[]).find(f=>f.id===id);
 function coGet(id){const f=coBy(id);if(f)return fileAction(async()=>new DFile(CO_DIR,f.name,f),f.name,"dl")}
 function coView(id){const f=coBy(id);closeSheet();if(f)return fileAction(async()=>new DFile(CO_DIR,f.name,f),f.name,"view")}
 function coMore(id){const f=coBy(id);if(!f)return;sheet(`<div class="mh"><h3 dir="auto" style="overflow-wrap:anywhere">${esc(f.name)}</h3><button class="btn sm" onclick="closeSheet()">✕</button></div><div class="mb">
-  <button class="s-item" onclick="closeSheet();coGet('${id}')">${ic("down")} ${KL("Download","تنزيل")}</button><button class="s-item" onclick="coView('${id}')">${ic("search")} ${KL("Open","فتح")}</button><button class="s-item" onclick="coName('${id}')">${ic("edit")} ${KL("Rename","تغيير الاسم")}</button><button class="s-item" onclick="coDel('${id}')">${ic("trash")} ${KL("Delete","حذف")}</button></div>`)}
+  <button class="s-item" onclick="closeSheet();coGet('${id}')">${ic("down")} ${KL("Download","تنزيل")}</button><button class="s-item" onclick="coView('${id}')">${ic("search")} ${KL("Open","فتح")}</button>${isOwner()?`<button class="s-item" onclick="coName('${id}')">${ic("edit")} ${KL("Rename","تغيير الاسم")}</button><button class="s-item" onclick="coDel('${id}')">${ic("trash")} ${KL("Delete","حذف")}</button>`:""}</div>`)}
 async function coPatch(id,body){return (await gfetch(`drive/v3/files/${id}?fields=${FIELDS}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).json()}
 async function coName(id){const f=coBy(id),x=(f.name.match(/\.[^.]*$/)||[""])[0],v=prompt(KL("New name","الاسم الجديد"),f.name.slice(0,f.name.length-x.length));closeSheet();if(!v||!v.trim())return;
   try{const nm=v.trim().replace(/[\\/:*?"<>|]+/g,"_")+x;await coPatch(id,{name:nm});f.name=nm;CO_LIST.sort((a,b)=>a.name.localeCompare(b.name));renderCo()}catch(e){if(e.auth)needAuth();else toast(String(e.message||e),6000)}}
 async function coDel(id){const f=coBy(id);closeSheet();if(!f||!confirm(KL(`Delete “${f.name}”? It stays 30 days in the Google Drive bin.`,`حذف “${f.name}”؟ بيضل 30 يوم بسلة Google Drive.`)))return;
   try{await coPatch(id,{trashed:true});CO_LIST=CO_LIST.filter(x=>x!==f);renderCo()}catch(e){if(e.auth)needAuth();else toast(String(e.message||e),6000)}}
-const _ccCo=cloudChrome;cloudChrome=function(){_ccCo();const b=document.querySelector('nav button[data-view="company"]');b.style.display=isOwner()?"":"none";if(!isOwner()&&localGet("rem_view")==="company")localSet("rem_view","dash")};
-const _svCo=showView;showView=function(v){if(v==="company"&&!isOwner())v=ACCESS.deals?"dash":"hr";_svCo(v);if(v==="company"&&ME)coLoad()};
+function coNav(){const b=document.querySelector('nav button[data-view="company"]');if(!b||!ME)return;const ok=coCan();b.style.display=ok?"":"none";
+  if(!ok){CO_LIST=null;if($("#coBox"))$("#coBox").innerHTML="";if(localGet("rem_view")==="company")localSet("rem_view","dash");if($("#view-company").classList.contains("active"))showView(ACCESS.deals?"dash":"hr")}}
+const _apCo=applyPerms;applyPerms=function(){_apCo();coNav()};
+const _ccCo=cloudChrome;cloudChrome=function(){_ccCo();coNav();if(isOwner()&&!CO_SH){CO_SH=true;setTimeout(()=>coShare().catch(()=>{CO_SH=false}),3000)}};
+const _svCo=showView;showView=function(v){if(v==="company"&&!coCan())v=ACCESS.deals?"dash":"hr";_svCo(v);if(v==="company"&&ME)coLoad()};
 
 // ================= motion =================
 const CALM=matchMedia("(prefers-reduced-motion: reduce)");
